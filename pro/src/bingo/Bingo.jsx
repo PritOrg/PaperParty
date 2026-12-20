@@ -3,7 +3,6 @@ import { useGameContext } from '../context/GameContext';
 import {
   SketchButton,
   SketchCard,
-  sketchPopupClass,
   GameLayout,
   AvatarSelector,
   AvatarReactionBar,
@@ -11,11 +10,11 @@ import {
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
-import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { Users, Trophy, SwatchBook, Timer } from 'lucide-react';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
+import { showSwal, showError, showSuccess, showConfirm, showInput } from '../utils/swal';
 
 const PLAYER_COLORS = ['#2a2a3e', '#c73e1d', '#2d4a8f', '#2f5233'];
 
@@ -105,11 +104,10 @@ const Bingo = () => {
         setNumbers(updatedBoard);
       },
       bingo_gamePaused: ({ reason }) => {
-        Swal.fire({
+        showSwal({
           title: 'Game Paused',
           text: reason,
           icon: 'warning',
-          customClass: { popup: sketchPopupClass },
         });
       },
       bingo_gameStarted: ({ firstPlayerId, playerBoards }) => {
@@ -122,12 +120,11 @@ const Bingo = () => {
           setNumbers(playerBoards[socket.id]);
         }
 
-        Swal.fire({
+        showSwal({
           title: 'Eyes Down!',
           text: 'Bingo has started!',
           timer: 1500,
           showConfirmButton: false,
-          customClass: { popup: sketchPopupClass },
         });
       },
       bingo_gameRestarted: () => {
@@ -161,67 +158,51 @@ const Bingo = () => {
           colors: [playerColor],
         });
         const winnerName = players.find((p) => p.id === winner)?.name || 'Someone';
-        Swal.fire({
-          title: 'BINGO!',
-          text: `${winnerName} has achieved Bingo!`,
-          icon: 'success',
-          customClass: { popup: sketchPopupClass },
-        });
+        showSuccess('BINGO!', `${winnerName} has achieved Bingo!`);
         setGameState('ended');
         clearReconnect();
       },
       bingo_playerLeft: (_playerId) => {
-        Swal.fire({
+        showSwal({
           title: 'Player Left',
           text: 'A player has left the game.',
           icon: 'warning',
-          customClass: { popup: sketchPopupClass },
         });
       },
       bingo_alert: ({ icon, title, text }) => {
         if (title === 'Room Created') {
-          Swal.fire({
+          showSwal({
             icon,
             title,
             text,
             timer: 2000,
             showConfirmButton: false,
-            customClass: { popup: sketchPopupClass },
           });
         } else {
-          Swal.fire({
-            icon,
-            title,
-            text,
-            customClass: { popup: sketchPopupClass },
-          });
+          showSwal({ icon, title, text });
         }
       },
       bingo_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
-        Swal.fire({
-          title: 'Reconnection Failed',
-          text:
-            reason === 'room_not_found'
-              ? 'The room no longer exists.'
-              : reason === 'player_not_found'
-                ? 'Your player session was not found.'
-                : reason === 'game_already_ended'
-                  ? 'The game has ended.'
-                  : 'Could not reconnect to the game.',
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        }).then(() => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
           clearReconnect();
           clearRoomId(failedRoomId);
           navigate('/');
         });
       },
       server_shutdown: ({ message }) => {
-        Swal.fire({
+        showSwal({
           title: 'Server Shutting Down',
           text: message || 'The server is going down for maintenance.',
           icon: 'info',
-          customClass: { popup: sketchPopupClass },
         }).then(() => {
           clearReconnect();
           clearRoomId(roomId);
@@ -295,13 +276,7 @@ const Bingo = () => {
   }, [socket, profile]);
 
   const handleJoinRoom = useCallback(async () => {
-    const { value: joinRoomId } = await Swal.fire({
-      title: 'Join Bingo Room',
-      input: 'text',
-      inputPlaceholder: 'Enter Room ID',
-      showCancelButton: true,
-      customClass: { popup: sketchPopupClass },
-    });
+    const joinRoomId = await showInput('Join Bingo Room', 'Enter Room ID');
     if (joinRoomId) {
       socket.emit('bingo_joinRoom', {
         roomId: joinRoomId.toUpperCase(),
@@ -314,7 +289,7 @@ const Bingo = () => {
 
   const handleStartGame = useCallback(() => {
     if (players.length < 2) {
-      Swal.fire({
+      showSwal({
         title: 'Wait!',
         text: 'Need at least 2 players!',
         icon: 'info',
@@ -325,15 +300,8 @@ const Bingo = () => {
   }, [socket, roomId, players.length]);
 
   const handleLeaveRoom = useCallback(async () => {
-    const result = await Swal.fire({
-      title: 'Leave Game?',
-      text: 'Are you sure you want to leave?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, leave',
-      customClass: { popup: sketchPopupClass },
-    });
-    if (result.isConfirmed) {
+    const result = await showConfirm('Leave Game?', 'Are you sure you want to leave?');
+    if (result) {
       socket.emit('bingo_leaveRoom', roomId);
       clearReconnect();
       clearRoomId(roomId);

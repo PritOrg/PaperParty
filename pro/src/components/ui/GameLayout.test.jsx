@@ -128,4 +128,19 @@ describe('GameLayout', () => {
     fireEvent.keyDown(window, { key: 'm' });
     expect(baseContextValue.toggleMute).toHaveBeenCalledTimes(1);
   });
+
+  it('opens leave confirmation when pressing the L key', async () => {
+    const Swal = (await import('sweetalert2')).default;
+    renderLayout();
+    await act(async () => fireEvent.keyDown(window, { key: 'l' }));
+    expect(Swal.fire).toHaveBeenCalled();
+  });
+
+  it('renders Report player button and opens report modal', async () => {
+    const Swal = (await import('sweetalert2')).default;
+    renderLayout();
+    const reportBtn = screen.getByRole('button', { name: /report player/i });
+    await act(async () => fireEvent.click(reportBtn));
+    expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ title: 'Report Player' }));
+  });
 });

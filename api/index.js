@@ -114,6 +114,22 @@ io.on('connection', (socket) => {
     });
   });
 
+  socket.on('report_player', (payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    const { roomId, gamePrefix, reason, details } = payload;
+    if (typeof reason !== 'string' || !reason.trim()) return;
+    const safeRoom = typeof roomId === 'string' ? roomId.trim().slice(0, 12) : 'unknown';
+    const safePrefix = typeof gamePrefix === 'string' && VALID_GAME_PREFIXES.has(gamePrefix) ? gamePrefix : 'unknown';
+    const safeReason = reason.trim().slice(0, 80);
+    const safeDetails = typeof details === 'string' ? details.trim().slice(0, 300) : '';
+    logger.warn('MODERATION', `Player report from ${socket.id}`, {
+      roomId: safeRoom,
+      gamePrefix: safePrefix,
+      reason: safeReason,
+      details: safeDetails,
+    });
+  });
+
   socket.on('disconnect', (reason) => {
     reactionTimestamps.delete(socket.id);
     logger.warn('SERVER', `User disconnected: ${socket.id}`, { reason });

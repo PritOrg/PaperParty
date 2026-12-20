@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Flag } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +13,15 @@ const GameLayout = ({ players = [], children }) => {
   const navigate = useNavigate();
   const { socket, roomId, clearRoomId, gamePrefix, reconnectionState, toggleMute } = useGameContext();
   const [copiedLabel, setCopiedLabel] = useState('');
+  const [showForceLeave, setShowForceLeave] = useState(false);
+
+  const performLeave = useCallback(() => {
+    if (gamePrefix && roomId) {
+      socket?.emit(`${gamePrefix}_leaveRoom`, roomId);
+    }
+    clearRoomId(roomId);
+    navigate('/');
+  }, [gamePrefix, roomId, socket, clearRoomId, navigate]);
 
   const handleLeave = useCallback(async () => {
     const result = await Swal.fire({
@@ -25,19 +34,59 @@ const GameLayout = ({ players = [], children }) => {
       customClass: { popup: sketchPopupClass },
     });
     if (!result.isConfirmed) return;
-    if (gamePrefix && roomId) {
-      socket?.emit(`${gamePrefix}_leaveRoom`, roomId);
+    performLeave();
+  }, [performLeave]);
+
+  const handleReportPlayer = useCallback(async () => {
+    const result = await Swal.fire({
+      title: 'Report Player',
+      input: 'select',
+      inputOptions: {
+        inappropriate_name: 'Inappropriate player name',
+        afk_stalling: 'AFK / intentionally stalling',
+        unsportsmanlike: 'Unsportsmanlike behavior',
+      },
+      inputPlaceholder: 'Select a reason',
+      showCancelButton: true,
+      confirmButtonText: 'Submit Report',
+      cancelButtonText: 'Cancel',
+      customClass: { popup: sketchPopupClass },
+    });
+    if (!result.isConfirmed || !result.value) return;
+    socket?.emit('report_player', {
+      roomId,
+      gamePrefix,
+      reason: result.value,
+    });
+    toast.success('Report submitted. Thank you for keeping PaperParty friendly!');
+  }, [socket, roomId, gamePrefix]);
+
+  useEffect(() => {
+    if (!roomId) {
+      setShowForceLeave(false);
+      return;
     }
-    clearRoomId(roomId);
-    navigate('/');
-  }, [gamePrefix, roomId, socket, clearRoomId, navigate]);
+    let timer = setTimeout(() => setShowForceLeave(true), 30000);
+    const resetTimer = () => {
+      setShowForceLeave(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setShowForceLeave(true), 30000);
+    };
+    window.addEventListener('pointerdown', resetTimer);
+    window.addEventListener('keydown', resetTimer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', resetTimer);
+      window.removeEventListener('keydown', resetTimer);
+    };
+  }, [roomId]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if (document.querySelector('.swal2-container')) return;
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.key === 'l' || e.key === 'L') {
         handleLeave();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleMute?.();
@@ -80,6 +129,14 @@ const GameLayout = ({ players = [], children }) => {
           </button>
           <ThemeToggle />
           <SoundToggle />
+          <button
+            onClick={handleReportPlayer}
+            aria-label="Report player"
+            title="Report player"
+            className="sketch-button p-2 rounded-full min-w-[44px] min-h-[44px] text-ink/70 hover:text-red-600"
+          >
+            <Flag size={18} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="flex flex-col items-center gap-1">
@@ -124,6 +181,23 @@ const GameLayout = ({ players = [], children }) => {
             className="underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded px-1"
           >
             Return Home
+          </button>
+        </div>
+      )}
+
+      {showForceLeave && roomId && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-ink/5 border-b border-ink/10 px-4 py-1.5 text-center text-xs sm:text-sm font-handwriting flex items-center justify-center gap-3"
+        >
+          <span>Opponent AFK or stuck?</span>
+          <button
+            onClick={performLeave}
+            aria-label="Force exit room"
+            className="underline font-bold text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded px-1"
+          >
+            Force Exit
           </button>
         </div>
       )}

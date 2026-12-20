@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { reportRuntimeError } from '../utils/runtimeError';
+import logger from '../utils/logger';
 
 const useSocketListeners = (socket, listeners = {}) => {
   const listenersRef = useRef(listeners);
@@ -14,6 +15,7 @@ const useSocketListeners = (socket, listeners = {}) => {
         try {
           const handler = listenersRef.current[event];
           if (!handler) return;
+          logger.socket('⬅️', event, args.length === 1 ? args[0] : args);
           const result = handler(...args);
           if (result && typeof result.then === 'function') {
             result.catch((error) => reportRuntimeError(`Socket event ${event}`, error));

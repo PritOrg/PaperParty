@@ -267,4 +267,22 @@ describe('UTTTGame', () => {
       expect(mockSocket.emit).toHaveBeenCalledWith('uttt_restartGame', expect.any(String));
     });
   });
+
+  describe('Animation', () => {
+    it('does not use animate-spin in opponent turn state', async () => {
+      render(<UTTTGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('uttt_roomInfo');
+      await act(async () => {
+        cb({ ...playingRoomInfo, currentTurn: 'p2' });
+      });
+
+      await screen.findByText(/opponent/i);
+      const spinner = document.querySelector('.animate-spin');
+      expect(spinner).toBeNull();
+
+      const transformSpinner = document.querySelector('.animate-pulse-transform, .animate-move-pop');
+      expect(transformSpinner).toBeTruthy();
+    });
+  });
 });

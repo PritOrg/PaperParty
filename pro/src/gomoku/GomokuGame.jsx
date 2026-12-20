@@ -263,7 +263,7 @@ const GomokuGame = () => {
                       onClick={() => handleCellClick(r, c)}
                       disabled={gameState !== 'playing' || myPlayerIndex !== currentTurn || cell !== null}
                       aria-label={`Row ${r + 1}, Column ${c + 1}${symbol ? `, ${symbol}` : ', empty'}`}
-                      className={`w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center font-sketch text-lg sm:text-xl border border-ink/20 rounded transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                      className={`min-w-[44px] min-h-[44px] sm:w-10 sm:h-10 flex items-center justify-center font-sketch text-lg sm:text-xl border border-ink/20 rounded transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                         isWin ? 'bg-yellow-200 ring-2 ring-yellow-500' : 'hover:bg-ink/5'
                       } ${isLast ? 'ring-2 ring-[#F59E0B] bg-amber-100/70' : ''}`}
                     >

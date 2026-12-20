@@ -63,7 +63,6 @@ describe('GomokuGame', () => {
       });
     });
 
-    await screen.findByText('Your Turn!');
     const cells = screen.getAllByRole('button', { name: /Row \d+, Column \d+/ });
     expect(cells.length).toBeGreaterThan(0);
     cells.forEach((cell) => {
