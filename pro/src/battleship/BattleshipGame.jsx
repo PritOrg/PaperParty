@@ -267,9 +267,9 @@ const BattleshipGame = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full items-start justify-items-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full items-start justify-items-center">
             {/* Target Radar (Opponent Waters) */}
-            <div className="sketch-card p-4 space-y-2">
+            <div className="sketch-card p-2.5 sm:p-4 space-y-2 max-w-full overflow-x-auto">
               <h3 className="font-sketch text-lg text-ink text-center flex items-center justify-center gap-1.5">
                 <Crosshair size={18} aria-hidden="true" />
                 Target Radar
@@ -284,7 +284,7 @@ const BattleshipGame = () => {
                         onClick={() => handleFire(r, c)}
                         disabled={!canFire}
                         aria-label={`Target row ${r + 1} column ${c + 1}${cell ? `, ${cell}` : ''}`}
-                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded border border-ink/25 flex items-center justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded border border-ink/25 flex items-center justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                           cell === 'hit'
                             ? 'bg-red-500 text-white border-red-700'
                             : cell === 'miss'
@@ -305,7 +305,7 @@ const BattleshipGame = () => {
 
             {/* My Fleet */}
             {!isSpectator && (
-              <div className="sketch-card p-4 space-y-2">
+              <div className="sketch-card p-2.5 sm:p-4 space-y-2 max-w-full overflow-x-auto">
                 <h3 className="font-sketch text-lg text-ink text-center">Your Fleet</h3>
                 <div className="grid grid-cols-8 gap-1">
                   {myGrid.map((row, r) =>
@@ -315,7 +315,7 @@ const BattleshipGame = () => {
                         <div
                           key={`fleet-${r}-${c}`}
                           aria-label={`Your cell ${r + 1},${c + 1}`}
-                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded border border-ink/20 flex items-center justify-center ${
+                          className={`w-8 h-8 sm:w-10 sm:h-10 rounded border border-ink/20 flex items-center justify-center ${
                             incoming === 'hit'
                               ? 'bg-red-500 text-white'
                               : shipCell !== null

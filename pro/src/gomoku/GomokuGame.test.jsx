@@ -39,6 +39,39 @@ describe('GomokuGame', () => {
     expect(screen.getByText('Join as Player')).toBeInTheDocument();
   });
 
+  const findEventCb = (event) => {
+    const call = mockSocket.on.mock.calls.find((c) => c[0] === event);
+    return call?.[1];
+  };
+
+  it('renders board cells with minimum 44px touch target', async () => {
+    render(<GomokuGame />, { wrapper: Wrapper });
+
+    const cb = findEventCb('gom_roomInfo');
+    await act(async () => {
+      cb({
+        id: 'GOM01',
+        creator: 'mock-id',
+        players: [
+          { id: 'mock-id', name: 'Alice', connected: true },
+          { id: 'bob-id', name: 'Bob', connected: true },
+        ],
+        gameState: 'playing',
+        currentTurn: 0,
+        board: Array(11).fill(null).map(() => Array(11).fill(null)),
+        lastMove: null,
+      });
+    });
+
+    await screen.findByText('Your Turn!');
+    const cells = screen.getAllByRole('button', { name: /Row \d+, Column \d+/ });
+    expect(cells.length).toBeGreaterThan(0);
+    cells.forEach((cell) => {
+      expect(cell).toHaveClass('min-w-[44px]');
+      expect(cell).toHaveClass('min-h-[44px]');
+    });
+  });
+
   it('emits gom_createRoom when Create Room is clicked', async () => {
     render(<GomokuGame />, { wrapper: Wrapper });
     await act(async () => {

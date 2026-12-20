@@ -31,7 +31,7 @@ const InnerGrid = ({ gridIndex, gridData, macroWinner, isActive, isLastMoveGrid,
         disabled={!isActive || value !== null}
         aria-label={`Grid ${(gridIndex ?? 0) + 1}, cell ${squareIndex + 1}${value ? ` (${value})` : ''}`}
         className={`
-          relative w-full min-w-[24px] min-h-[24px] aspect-square flex items-center justify-center
+          relative w-full min-w-[44px] min-h-[44px] aspect-square flex items-center justify-center
           text-xs sm:text-base md:text-xl lg:text-2xl font-bold font-sketch transition-all duration-200
           ${
             !isActive || value !== null

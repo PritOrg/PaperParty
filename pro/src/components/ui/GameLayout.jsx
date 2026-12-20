@@ -61,7 +61,7 @@ const GameLayout = ({ players = [], children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col">
+    <div className="min-h-screen bg-paper flex flex-col overflow-x-hidden">
       <a
         href="#main-game-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 sketch-button bg-paper text-ink px-3 py-1.5 text-sm"
@@ -69,8 +69,8 @@ const GameLayout = ({ players = [], children }) => {
         Skip to game
       </a>
       {/* Info Zone — respects top safe area via p-4, border-b separation */}
-      <nav className="flex items-center justify-between px-4 py-3 border-b border-ink/10">
-        <div className="flex items-center gap-3">
+      <nav className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-ink/10">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={handleLeave}
             aria-label="Back to lobby"
@@ -96,7 +96,7 @@ const GameLayout = ({ players = [], children }) => {
           </span>
         </div>
 
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="w-full sm:w-auto flex flex-wrap justify-center sm:justify-end gap-1.5 sm:gap-2">
           {players.map((p) => (
             <span
               key={p.id}
