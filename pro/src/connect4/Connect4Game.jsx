@@ -101,7 +101,11 @@ const Connect4Game = () => {
       },
       c4_gameOver: (data) => {
         setGameState('ended');
-        setWinner(data.winner || null);
+        const winnerObj =
+          typeof data.winner === 'string'
+            ? players.find((p) => p.id === data.winner) || { id: data.winner, name: 'Winner' }
+            : data.winner || null;
+        setWinner(winnerObj);
         if (data.winLine) {
           setWinLine(data.winLine.map((c) => `${c.row}-${c.col}`));
           playWin();

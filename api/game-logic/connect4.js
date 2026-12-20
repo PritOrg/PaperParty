@@ -179,6 +179,9 @@ class Connect4Manager extends BaseManager {
     let player = room.players.find((p) => p.id === validation.playerId);
     if (player) {
       socket.join(room.id);
+      if (room.creator === validation.playerId) {
+        room.creator = socket.id;
+      }
       player.id = socket.id;
       player.connected = true;
       this._trackSocket(socket.id, room.id);
@@ -257,7 +260,7 @@ class Connect4Manager extends BaseManager {
     if (playerIndex === -1 || playerIndex !== room.currentTurn) return;
     if (!room.players[playerIndex].connected) return;
 
-    if (column < 0 || column >= 7) return;
+    if (!Number.isInteger(column) || column < 0 || column >= 7) return;
 
     const col = column;
     let row = -1;
@@ -385,6 +388,13 @@ class Connect4Manager extends BaseManager {
 
           this.io.to(room.id).emit(`${this.gamePrefix}_playerLeft`, { playerId: socket.id });
           this.sendRoomInfo(room.id);
+        } else {
+          const activeCount = room.players.filter((p) => p.connected).length;
+          if (activeCount === 0) {
+            this.registerEmptyTimer(roomId, () => {
+              this.rooms.delete(roomId);
+            });
+          }
         }
       }
 

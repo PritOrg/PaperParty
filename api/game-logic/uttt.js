@@ -181,7 +181,7 @@ class UTTTManager extends BaseManager {
   restartGame(socket, roomId) {
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
-    if (!room) return;
+    if (!room || room.creator !== socket.id || room.players.length < 2) return;
 
     room.board = Array(9)
       .fill(null)
@@ -230,7 +230,7 @@ class UTTTManager extends BaseManager {
       });
       return;
     }
-    if (typeof gridIndex !== 'number' || gridIndex < 0 || gridIndex > 8) {
+    if (!Number.isInteger(gridIndex) || gridIndex < 0 || gridIndex > 8) {
       socket.emit(`${this.gamePrefix}_alert`, {
         icon: 'error',
         title: 'Error',
@@ -238,7 +238,7 @@ class UTTTManager extends BaseManager {
       });
       return;
     }
-    if (typeof squareIndex !== 'number' || squareIndex < 0 || squareIndex > 8) {
+    if (!Number.isInteger(squareIndex) || squareIndex < 0 || squareIndex > 8) {
       socket.emit(`${this.gamePrefix}_alert`, {
         icon: 'error',
         title: 'Error',
@@ -498,6 +498,8 @@ class UTTTManager extends BaseManager {
     const oldId = player.id;
     player.id = socket.id;
     player.connected = true;
+    if (room.creator === oldId) room.creator = socket.id;
+    if (room.currentTurn === oldId) room.currentTurn = socket.id;
     this._trackSocket(socket.id, room.id);
 
     // Re-key per-player symbols to new socket ID

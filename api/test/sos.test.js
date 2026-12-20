@@ -181,13 +181,40 @@ describe('SOS Game Logic', function () {
             }
             if (moveCount === 3) {
               expect(data.patterns).to.be.an('array');
-              expect(data.patterns.length).to.be.at.least(1);
+              expect(data.patterns).to.have.lengthOf(1);
               expect(data.patterns[0].cells).to.have.lengthOf(3);
               done();
             }
           });
           player2.on('sos_moveMade', () => {
             // player2 move confirmation
+          });
+          player1.emit('sos_makeMove', { roomId, row: 0, col: 0, value: 'S' });
+        });
+      });
+    });
+
+    it('should detect SOS pattern when placing S completes it', (done) => {
+      player1.emit('sos_createRoom', { playerName: 'Alice', size: 6 });
+      player1.once('sos_roomInfo', (room) => {
+        const roomId = room.id;
+        player2.emit('sos_joinRoom', { roomId, playerName: 'Bob' });
+        player1.once('sos_roomInfo', () => {
+          player1.emit('sos_startGame', { roomId });
+          let moveCount = 0;
+          player1.on('sos_moveMade', (data) => {
+            moveCount++;
+            if (moveCount === 1) {
+              player2.emit('sos_makeMove', { roomId, row: 0, col: 1, value: 'O' });
+            }
+            if (moveCount === 2) {
+              player1.emit('sos_makeMove', { roomId, row: 0, col: 2, value: 'S' });
+            }
+            if (moveCount === 3) {
+              expect(data.patterns).to.have.lengthOf(1);
+              expect(data.scores[0]).to.equal(1);
+              done();
+            }
           });
           player1.emit('sos_makeMove', { roomId, row: 0, col: 0, value: 'S' });
         });
@@ -213,7 +240,7 @@ describe('SOS Game Logic', function () {
               player1.emit('sos_makeMove', { roomId, row: 0, col: 1, value: 'O' });
             }
             if (moveCount === 3) {
-              expect(data.scores[0]).to.be.at.least(1);
+              expect(data.scores[0]).to.equal(1);
               done();
             }
           });

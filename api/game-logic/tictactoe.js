@@ -58,7 +58,7 @@ class TicTacToeManager extends BaseManager {
       players: [
         {
           id: socket.id,
-          name: playerName,
+          name: this.sanitizePlayerName(playerName),
           avatarIcon,
           color,
           connected: true,
@@ -91,7 +91,7 @@ class TicTacToeManager extends BaseManager {
     socket.join(room.id);
     room.players.push({
       id: socket.id,
-      name: playerName,
+      name: this.sanitizePlayerName(playerName),
       avatarIcon,
       color,
       connected: true,
@@ -110,7 +110,7 @@ class TicTacToeManager extends BaseManager {
     const room = this.rooms.get(sanitizedRoomId);
     if (!room || room.gameState !== 'playing' || room.currentTurn !== socket.id) return;
 
-    if (position < 0 || position > 8) return;
+    if (!Number.isInteger(position) || position < 0 || position > 8) return;
     if (room.board[position] === null) {
       const playerIndex = room.players.findIndex((p) => p.id === socket.id);
       const symbol = playerIndex === 0 ? 'X' : 'O';
@@ -235,8 +235,11 @@ class TicTacToeManager extends BaseManager {
     }
 
     socket.join(room.id);
+    const oldId = player.id;
     player.id = socket.id;
     player.connected = true;
+    if (room.creator === oldId) room.creator = socket.id;
+    if (room.currentTurn === oldId) room.currentTurn = socket.id;
     this._trackSocket(socket.id, room.id);
 
     this.clearTimer(`empty_${roomIdSanitized}`);

@@ -196,6 +196,7 @@ class DabManager extends BaseManager {
     if (!room) return;
     if (room.creator !== socket.id) return;
 
+    this.clearTimer(`redo_${sanitizedRoomId}`);
     room.gameState = 'waiting';
     room.currentTurn = 0;
     room.horizontalLines = Array(room.rows + 1)
@@ -410,6 +411,9 @@ class DabManager extends BaseManager {
     }
 
     socket.join(room.id);
+    if (room.creator === validation.playerId) {
+      room.creator = socket.id;
+    }
     player.id = socket.id;
     player.connected = true;
     this._trackSocket(socket.id, room.id);

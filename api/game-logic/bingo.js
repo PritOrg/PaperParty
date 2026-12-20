@@ -156,6 +156,7 @@ class BingoManager extends BaseManager {
     const room = this.rooms.get(sanitizedRoomId);
     if (!room || room.creator !== socket.id) return;
 
+    this.clearTimer(`turn_${sanitizedRoomId}`);
     room.strikedNumbers = [];
     room.markedNumbers = {};
     room.playerBoards = {};
@@ -240,6 +241,7 @@ class BingoManager extends BaseManager {
 
     // Check bingo progress for current player
     if (this.checkAndBroadcastBingo(room, socket.id)) {
+      this.clearTimer(`turn_${roomIdSanitized}`);
       room.gameState = 'ended';
       this.io.to(roomIdSanitized).emit(`${this.gamePrefix}_playerWon`, { winner: socket.id });
       this.sendRoomInfo(roomIdSanitized);
@@ -314,6 +316,7 @@ class BingoManager extends BaseManager {
       return;
     }
 
+    this.clearTimer(`turn_${sanitizedRoomId}`);
     room.gameState = 'ended';
     this.io.to(sanitizedRoomId).emit(`${this.gamePrefix}_playerWon`, { winner: socket.id });
     this.sendRoomInfo(sanitizedRoomId);
@@ -413,6 +416,9 @@ class BingoManager extends BaseManager {
     const oldId = player.id;
     player.id = socket.id;
     player.connected = true;
+    room.turnOrder = room.turnOrder.map((id) => (id === oldId ? socket.id : id));
+    if (room.currentTurn === oldId) room.currentTurn = socket.id;
+    if (room.creator === oldId) room.creator = socket.id;
     this._trackSocket(socket.id, room.id);
 
     // Re-key per-player state dicts to new socket ID

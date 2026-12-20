@@ -178,6 +178,9 @@ class SOSManager extends BaseManager {
     let player = room.players.find((p) => p.id === validation.playerId);
     if (player) {
       socket.join(room.id);
+      if (room.creator === validation.playerId) {
+        room.creator = socket.id;
+      }
       player.id = socket.id;
       player.connected = true;
       this._trackSocket(socket.id, room.id);
@@ -267,7 +270,9 @@ class SOSManager extends BaseManager {
     }
     if (!room.players[playerIndex].connected) return;
 
-    if (row < 0 || row >= room.size || col < 0 || col >= room.size) return;
+    if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= room.size || col < 0 || col >= room.size) {
+      return;
+    }
     if (room.board[row][col] !== null) return;
     if (!['S', 'O'].includes(value)) return;
 
@@ -327,6 +332,7 @@ class SOSManager extends BaseManager {
     const patterns = [];
     const size = room.size;
     const placedValue = room.board[row][col].value;
+    const inBounds = (r, c) => r >= 0 && r < size && c >= 0 && c < size;
 
     const directions = [
       [0, 1],
@@ -335,27 +341,49 @@ class SOSManager extends BaseManager {
       [1, -1],
     ];
 
-    for (const [dr, dc] of directions) {
-      for (const sign of [-1, 1]) {
-        const r1 = row + dr * sign;
-        const c1 = col + dc * sign;
-        const r2 = row - dr * sign;
-        const c2 = col - dc * sign;
-
-        if (r1 >= 0 && r1 < size && c1 >= 0 && c1 < size && r2 >= 0 && r2 < size && c2 >= 0 && c2 < size) {
-          const cell1 = room.board[r1][c1];
-          const cell2 = room.board[r2][c2];
-          if (cell1 && cell2) {
-            const values = [cell1.value, placedValue, cell2.value];
-            if (values[0] === 'S' && values[1] === 'O' && values[2] === 'S') {
-              patterns.push({
-                cells: [
-                  { row: r1, col: c1 },
-                  { row, col },
-                  { row: r2, col: c2 },
-                ],
-              });
-            }
+    if (placedValue === 'O') {
+      // Check each axis once to avoid double-counting symmetric S-O-S lines
+      for (const [dr, dc] of directions) {
+        const r1 = row - dr;
+        const c1 = col - dc;
+        const r2 = row + dr;
+        const c2 = col + dc;
+        if (
+          inBounds(r1, c1) &&
+          inBounds(r2, c2) &&
+          room.board[r1][c1]?.value === 'S' &&
+          room.board[r2][c2]?.value === 'S'
+        ) {
+          patterns.push({
+            cells: [
+              { row: r1, col: c1 },
+              { row, col },
+              { row: r2, col: c2 },
+            ],
+          });
+        }
+      }
+    } else if (placedValue === 'S') {
+      // Check all 8 rays from S -> O -> S
+      for (const [dr, dc] of directions) {
+        for (const sign of [-1, 1]) {
+          const rMid = row + dr * sign;
+          const cMid = col + dc * sign;
+          const rEnd = row + 2 * dr * sign;
+          const cEnd = col + 2 * dc * sign;
+          if (
+            inBounds(rMid, cMid) &&
+            inBounds(rEnd, cEnd) &&
+            room.board[rMid][cMid]?.value === 'O' &&
+            room.board[rEnd][cEnd]?.value === 'S'
+          ) {
+            patterns.push({
+              cells: [
+                { row, col },
+                { row: rMid, col: cMid },
+                { row: rEnd, col: cEnd },
+              ],
+            });
           }
         }
       }
@@ -416,6 +444,13 @@ class SOSManager extends BaseManager {
 
           this.io.to(room.id).emit(`${this.gamePrefix}_playerLeft`, { playerId: socket.id });
           this.sendRoomInfo(room.id);
+        } else {
+          const activeCount = room.players.filter((p) => p.connected).length;
+          if (activeCount === 0) {
+            this.registerEmptyTimer(roomId, () => {
+              this.rooms.delete(roomId);
+            });
+          }
         }
       }
 
