@@ -10,7 +10,7 @@ import { PlayerAvatar } from './AvatarSelector';
 
 const GameLayout = ({ players = [], children }) => {
   const navigate = useNavigate();
-  const { socket, roomId, clearRoomId, gamePrefix, reconnectionState } = useGameContext();
+  const { socket, roomId, clearRoomId, gamePrefix, reconnectionState, toggleMute } = useGameContext();
   const [copiedLabel, setCopiedLabel] = useState('');
 
   const handleLeave = useCallback(async () => {
@@ -33,13 +33,18 @@ const GameLayout = ({ players = [], children }) => {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !document.querySelector('.swal2-container')) {
+      if (document.querySelector('.swal2-container')) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      if (e.key === 'Escape') {
         handleLeave();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleMute?.();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleLeave]);
+  }, [handleLeave, toggleMute]);
 
   const handleCopyRoomId = async () => {
     try {

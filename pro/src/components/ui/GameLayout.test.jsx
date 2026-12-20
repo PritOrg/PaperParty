@@ -122,4 +122,10 @@ describe('GameLayout', () => {
     renderLayout({ reconnectionState: 'disconnected' });
     expect(screen.getByText(/Connection lost — reconnecting/i)).toBeInTheDocument();
   });
+
+  it('toggles mute when pressing the M key', () => {
+    renderLayout();
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(baseContextValue.toggleMute).toHaveBeenCalledTimes(1);
+  });
 });

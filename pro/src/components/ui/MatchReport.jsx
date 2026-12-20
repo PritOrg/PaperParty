@@ -34,6 +34,20 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (!onRematch) return;
+    const onKeyDown = (e) => {
+      if (document.querySelector('.swal2-container')) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      if (e.key === 'r' || e.key === 'R') {
+        onRematch();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onRematch]);
+
   const getScoreDisplay = () => {
     if (!scoreList.length) return null;
 

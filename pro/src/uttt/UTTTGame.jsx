@@ -475,7 +475,9 @@ const UTTTGame = () => {
                       borderColor: p.id === currentTurn ? PLAYER_COLORS[i] : undefined,
                     }}
                   >
-                    {p.id === currentTurn && <Sparkles size={12} className="sm:w-4 text-yellow-500 animate-pulse" />}
+                    {p.id === currentTurn && (
+                      <Sparkles size={12} className="sm:w-4 text-yellow-500 animate-pulse-transform" />
+                    )}
                     <span
                       className="font-bold font-handwriting text-xs sm:text-base"
                       style={{ color: PLAYER_COLORS[i] }}
@@ -519,7 +521,7 @@ const UTTTGame = () => {
             <div className="text-center font-handwriting text-sm sm:text-lg text-ink flex flex-col items-center gap-3">
               {gameState === 'playing' ? (
                 currentTurn === socket?.id ? (
-                  <div className="flex items-center gap-2 sm:gap-3 text-ink animate-pulse bg-white/80 px-4 sm:px-6 py-2 sm:py-3 rounded-xl border-2 border-ink shadow-lg">
+                  <div className="flex items-center gap-2 sm:gap-3 text-ink animate-pulse-transform bg-white/80 px-4 sm:px-6 py-2 sm:py-3 rounded-xl border-2 border-ink shadow-lg">
                     <Trophy size={20} className="sm:w-6 text-yellow-500" />
                     <span className="font-sketch text-base sm:text-xl">Your Turn!</span>
                   </div>

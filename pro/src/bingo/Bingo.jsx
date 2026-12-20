@@ -393,8 +393,9 @@ const Bingo = () => {
                     key={i}
                     onClick={() => handleCellClick(n)}
                     disabled={typeof n === 'string' || gameState !== 'playing' || currentTurn !== socket?.id}
-                    className={`text-xl md:text-3xl font-handwriting flex items-center justify-center transition-all duration-300 rounded-xl
-                    ${typeof n === 'string' ? 'bg-green-500 text-white rotate-12 animate-pulse' : 'hover:bg-gray-100 cursor-pointer'}
+                    aria-label={typeof n === 'string' ? `Bingo cell ${i + 1}, marked` : `Mark number ${n}`}
+                    className={`min-w-[44px] min-h-[44px] text-xl md:text-3xl font-handwriting flex items-center justify-center transition-all duration-300 rounded-xl
+                    ${typeof n === 'string' ? 'bg-green-500 text-white rotate-12 animate-pulse-transform' : 'hover:bg-gray-100 cursor-pointer'}
                     ${gameState === 'playing' && currentTurn === socket?.id && typeof n !== 'string' ? 'ring-2 ring-ink ring-offset-2' : ''}
                     sketch-border`}
                     style={{
@@ -447,7 +448,7 @@ const Bingo = () => {
               {isCreator && gameState === 'ready' && (
                 <SketchButton
                   onClick={handleStartGame}
-                  className="w-full text-xl py-4 animate-pulse flex items-center justify-center gap-2 bg-green-50"
+                  className="w-full text-xl py-4 animate-pulse-transform flex items-center justify-center gap-2 bg-green-50"
                 >
                   Start Party!
                 </SketchButton>
@@ -466,12 +467,12 @@ const Bingo = () => {
                     Time Remaining
                   </div>
                   <div
-                    className={`text-4xl font-bold font-handwriting ${turnTimer < 10 ? 'text-red-500 animate-ping' : 'text-ink'}`}
+                    className={`text-4xl font-bold font-handwriting ${turnTimer < 10 ? 'text-red-500 animate-pulse-transform' : 'text-ink'}`}
                   >
                     {turnTimer}s
                   </div>
                   {currentTurn === socket?.id && (
-                    <div className="mt-2 text-ink flex items-center justify-center gap-1 text-lg font-bold animate-bounce">
+                    <div className="mt-2 text-ink flex items-center justify-center gap-1 text-lg font-bold animate-pulse-transform">
                       <Trophy size={18} />
                       Your Turn!
                     </div>
