@@ -13,6 +13,8 @@ const SOSManager = require('./game-logic/sos');
 const Connect4Manager = require('./game-logic/connect4');
 const MemoryManager = require('./game-logic/memory');
 const GomokuManager = require('./game-logic/gomoku');
+const HangmanManager = require('./game-logic/hangman');
+const BattleshipManager = require('./game-logic/battleship');
 
 const app = express();
 
@@ -72,11 +74,14 @@ const sosManager = new SOSManager(io);
 const connect4Manager = new Connect4Manager(io);
 const memoryManager = new MemoryManager(io);
 const gomokuManager = new GomokuManager(io);
+const hangmanManager = new HangmanManager(io);
+const battleshipManager = new BattleshipManager(io);
 
-const VALID_GAME_PREFIXES = new Set(['bingo', 'ttt', 'uttt', 'dab', 'sos', 'c4', 'mem', 'gom']);
+const VALID_GAME_PREFIXES = new Set(['bingo', 'ttt', 'uttt', 'dab', 'sos', 'c4', 'mem', 'gom', 'hang', 'ship']);
 const reactionTimestamps = new Map();
 
 io.on('connection', (socket) => {
+  socket.setMaxListeners(20);
   logger.info('SERVER', `User connected: ${socket.id}`, { ip: socket.handshake.address });
 
   bingoManager.handleConnection(socket);
@@ -87,6 +92,8 @@ io.on('connection', (socket) => {
   connect4Manager.handleConnection(socket);
   memoryManager.handleConnection(socket);
   gomokuManager.handleConnection(socket);
+  hangmanManager.handleConnection(socket);
+  battleshipManager.handleConnection(socket);
 
   socket.on('game_reaction', (payload) => {
     if (!payload || typeof payload !== 'object') return;
@@ -131,6 +138,8 @@ app.get('/stats', (req, res) => {
     connect4: { rooms: connect4Manager.rooms.size },
     memory: { rooms: memoryManager.rooms.size },
     gomoku: { rooms: gomokuManager.rooms.size },
+    hangman: { rooms: hangmanManager.rooms.size },
+    battleship: { rooms: battleshipManager.rooms.size },
     connections: io.engine.clientsCount,
   });
 });
@@ -146,6 +155,8 @@ app.post('/cleanup', (req, res) => {
     connect4Manager,
     memoryManager,
     gomokuManager,
+    hangmanManager,
+    battleshipManager,
   ]) {
     for (const [id, room] of manager.rooms) {
       const allGone = room.players.every((p) => !p.connected);
@@ -193,6 +204,8 @@ function shutdown(reason = 'shutdown', exitCode = 0) {
     connect4Manager,
     memoryManager,
     gomokuManager,
+    hangmanManager,
+    battleshipManager,
   ]) {
     for (const [id] of manager.rooms) {
       io.to(id).emit('server_shutdown', { message: 'Server is shutting down' });
@@ -247,5 +260,7 @@ module.exports = {
   connect4Manager,
   memoryManager,
   gomokuManager,
+  hangmanManager,
+  battleshipManager,
   shutdown,
 };

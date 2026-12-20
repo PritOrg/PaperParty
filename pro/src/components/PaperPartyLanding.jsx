@@ -120,6 +120,25 @@ const GomokuIcon = () => (
   </svg>
 );
 
+const HangmanIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+    <line x1="10" y1="42" x2="32" y2="42" stroke="currentColor" strokeWidth="2.5" />
+    <line x1="16" y1="42" x2="16" y2="8" stroke="currentColor" strokeWidth="2.5" />
+    <line x1="16" y1="8" x2="32" y2="8" stroke="currentColor" strokeWidth="2.5" />
+    <circle cx="32" cy="16" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+    <line x1="32" y1="20" x2="32" y2="30" stroke="currentColor" strokeWidth="2" />
+  </svg>
+);
+
+const BattleshipIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+    <rect x="6" y="6" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 2" />
+    <rect x="12" y="18" width="24" height="8" rx="4" fill="currentColor" opacity="0.8" />
+    <circle cx="20" cy="22" r="2.5" fill="#ef4444" />
+    <circle cx="30" cy="22" r="2.5" fill="#ef4444" />
+  </svg>
+);
+
 const GAMES = [
   {
     title: 'Bingo',
@@ -186,6 +205,23 @@ const GAMES = [
     icon: GomokuIcon,
     accent: 'text-indigo-600',
     path: '/gomoku',
+    playersLabel: '2 + spectators',
+  },
+  {
+    title: 'Hangman',
+    description: 'Guess the secret notebook word letter by letter before the sketch is complete!',
+    icon: HangmanIcon,
+    accent: 'text-rose-600',
+    path: '/hangman',
+    playersLabel: '2–6 + spectators',
+    badge: 'NEW',
+  },
+  {
+    title: 'Battleship',
+    description: '8×8 grid-paper naval battle. Hunt and sink all 4 enemy ships to claim victory!',
+    icon: BattleshipIcon,
+    accent: 'text-sky-600',
+    path: '/battleship',
     playersLabel: '2 + spectators',
     badge: 'NEW',
   },
@@ -360,7 +396,7 @@ const PaperPartyLanding = () => {
           <div className="grid grid-cols-3 gap-3 pt-3 max-w-lg mx-auto lg:mx-0 text-left">
             <div className="sketch-border p-3 rounded-2xl">
               <p className="hand-drawn text-sm text-[#EC4899]">1. Pick</p>
-              <p className="paper-font text-xs text-ink/70">Choose from 8 classic games</p>
+              <p className="paper-font text-xs text-ink/70">Choose from 10 classic games</p>
             </div>
             <div className="sketch-border p-3 rounded-2xl">
               <p className="hand-drawn text-sm text-[#8B5CF6]">2. Share</p>
@@ -393,7 +429,7 @@ const PaperPartyLanding = () => {
               ))}
             </div>
             <p className="text-center paper-font text-xs text-ink/60 mt-3">
-              8 games • Instant rooms • Reconnect safe
+              10 games • Instant rooms • Reconnect safe
             </p>
           </div>
         </div>

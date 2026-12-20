@@ -30,8 +30,8 @@ const ScoreBoard = ({ players, scores, currentTurn, myPlayerIndex, lastMove, ori
         return (
           <div
             key={p.id}
-            className={`flex items-center gap-2 p-2 rounded-lg transition-all ${
-              isCurrentTurn ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''
+            className={`flex items-center gap-2 p-2 rounded-lg transition-transform ${
+              isCurrentTurn ? 'ring-2 ring-[#F59E0B] bg-amber-500/15' : ''
             }`}
             style={{ transform: isCurrentTurn ? 'scale(1.03)' : undefined }}
           >
@@ -41,13 +41,11 @@ const ScoreBoard = ({ players, scores, currentTurn, myPlayerIndex, lastMove, ori
               {idx === myPlayerIndex && <span className="text-xs ml-1 opacity-60">(You)</span>}
             </span>
             {normalizedScores && (
-              <span className="font-sketch text-lg font-bold" style={{ color: playerColor }}>
-                {normalizedScores[idx] || 0}
-              </span>
+              <span className="font-sketch text-lg font-bold text-ink">{normalizedScores[idx] || 0}</span>
             )}
-            {isCurrentTurn && <Trophy size={16} className="text-yellow-500 animate-pulse" />}
+            {isCurrentTurn && <Trophy size={16} className="text-[#F59E0B] animate-pulse-transform" aria-hidden="true" />}
             {isLastMovePlayer && !isCurrentTurn && (
-              <span className="w-3 h-3 rounded-full bg-yellow-400 animate-pulse" />
+              <span className="w-3 h-3 rounded-full bg-[#F59E0B] animate-pulse-transform" aria-hidden="true" />
             )}
           </div>
         );

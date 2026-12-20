@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
 
 /**
  * Shared pre-game hero wrapper for PaperParty games:
@@ -23,12 +24,15 @@ const PreGameHero = ({ title, tagline, playersLabel, children }) => {
             <span>All Games</span>
           </button>
 
-          {playersLabel && (
-            <span className="inline-flex items-center gap-1.5 text-xs paper-font px-3 py-1.5 rounded-full sketch-border text-ink/80">
-              <Users size={13} aria-hidden="true" />
-              {playersLabel}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {playersLabel && (
+              <span className="inline-flex items-center gap-1.5 text-xs paper-font px-3 py-1.5 rounded-full sketch-border text-ink/80">
+                <Users size={13} aria-hidden="true" />
+                {playersLabel}
+              </span>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="sketch-card p-6 sm:p-8 space-y-6">

@@ -9,6 +9,8 @@ import SOSGame from './sos/SOSGame';
 import Connect4Game from './connect4/Connect4Game';
 import MemoryGame from './memory/MemoryGame';
 import GomokuGame from './gomoku/GomokuGame';
+import HangmanGame from './hangman/HangmanGame';
+import BattleshipGame from './battleship/BattleshipGame';
 import NotFound from './components/NotFound';
 
 function App() {
@@ -25,6 +27,8 @@ function App() {
           <Route path="/connect4" element={<Connect4Game />} />
           <Route path="/memory" element={<MemoryGame />} />
           <Route path="/gomoku" element={<GomokuGame />} />
+          <Route path="/hangman" element={<HangmanGame />} />
+          <Route path="/battleship" element={<BattleshipGame />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

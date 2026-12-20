@@ -5,11 +5,11 @@
 A monorepo with two packages (separate `package.json`, separate lockfiles):
 
 - **`api/`** — Node.js (Express + Socket.IO) server, CommonJS modules.
-  Entrypoint: `api/index.js` (exports `{ server, io, bingoManager, tictactoeManager, utttManager, dabManager, sosManager, connect4Manager, memoryManager, gomokuManager, shutdown }`).
+  Entrypoint: `api/index.js` (exports `{ server, io, bingoManager, tictactoeManager, utttManager, dabManager, sosManager, connect4Manager, memoryManager, gomokuManager, hangmanManager, battleshipManager, shutdown }`).
   Game managers under `api/game-logic/`, each extends `BaseManager` (`api/game-logic/BaseManager.js`).
   Tests: `api/test/*.test.js` using Mocha + Chai + socket.io-client + supertest. Port **4001** during tests.
 - **`pro/`** — React 18 + Vite frontend, ES Modules.
-  Entrypoint: `pro/src/index.jsx`. Routing in `pro/src/App.jsx` (`/`, `/bingo`, `/tictactoe`, `/uttt`, `/dab`, `/sos`, `/connect4`, `/memory`, `/gomoku`).
+  Entrypoint: `pro/src/index.jsx`. Routing in `pro/src/App.jsx` (`/`, `/bingo`, `/tictactoe`, `/uttt`, `/dab`, `/sos`, `/connect4`, `/memory`, `/gomoku`, `/hangman`, `/battleship`).
   Socket/profile/room state in `pro/src/context/GameContext.jsx`; theme in `pro/src/context/ThemeContext.jsx`.
   Tests: Vitest + Testing Library. Config in `pro/vite.config.js` — `globals: true`, `jsdom`, `./src/test-setup.js`.
 - **`e2e/`** — Playwright browser tests (`*.spec.js`) with helpers in `e2e/helpers.js`.
@@ -88,7 +88,7 @@ On push to `main`/`fix/*`/`feat/*` and PRs to `main`:
 - **CommonJS** — `require()` / `module.exports`. No `import`/`export`.
 - All game managers extend `BaseManager` (provides: `sanitizeRoomId`, `sanitizePlayerName`, `validateReconnectPayload`, `handleReconnection`, `registerEmptyTimer`, `clearTimer`, `clearAllTimersForRoom`, socket-room tracking, safe event wrapper).
 - Room state stored in `Map` — `this.rooms = new Map()`.
-- Socket events use `<game>_` prefix: `bingo_*`, `ttt_*`, `uttt_*`, `dab_*`, `sos_*`, `c4_*`, `mem_*`, `gom_*`.
+- Socket events use `<game>_` prefix: `bingo_*`, `ttt_*`, `uttt_*`, `dab_*`, `sos_*`, `c4_*`, `mem_*`, `gom_*`, `hang_*`, `ship_*`.
   - Register events in `handleConnection(socket)`.
   - Broadcast room changes with `this.io.to(roomId).emit(...)`.
   - Alert client on error: `socket.emit('<game>_alert', { icon, title, text })`.

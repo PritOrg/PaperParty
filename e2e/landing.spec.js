@@ -20,6 +20,8 @@ test.describe('PaperParty Landing & Navigation E2E', () => {
       'Connect 4',
       'Memory Match',
       'Gomoku',
+      'Hangman',
+      'Battleship',
     ]) {
       await expect(page.getByRole('button', { name: `Play ${game}` })).toBeVisible();
     }
