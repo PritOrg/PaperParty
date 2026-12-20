@@ -137,7 +137,7 @@ test.describe('Memory Match & Gomoku E2E', () => {
     await expect(p1.getByRole('button', { name: 'Target row 1 column 1' })).toBeVisible({ timeout: 10000 });
     await p1.getByRole('button', { name: 'Target row 1 column 1' }).click();
 
-    await expect(p1.getByText(/hit|miss/i)).toBeVisible({ timeout: 5000 });
+    await expect(p1.getByText(/hit|miss/i).first()).toBeVisible({ timeout: 5000 });
     await ctx.close();
   });
 });

@@ -29,7 +29,7 @@ const renderGridLines = () => (
 
 const MacroGrid = ({ board, macroBoard, activeGrid, lastMove, onCellClick }) => {
   return (
-    <div className={`${getContainerClasses()} p-1.5 sm:p-2 md:p-3 overflow-hidden`}>
+    <div className={`${getContainerClasses()} w-full max-w-[360px] sm:max-w-[440px] md:max-w-[500px] p-1.5 sm:p-2 md:p-3 overflow-hidden`}>
       <div className="relative grid grid-cols-3 gap-1 sm:gap-1.5 md:gap-2">
         {Array(9)
           .fill(null)

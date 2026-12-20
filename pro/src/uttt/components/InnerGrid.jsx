@@ -1,6 +1,6 @@
 import React from 'react';
 
-const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid, lastMoveSquare, onSquareClick }) => {
+const InnerGrid = ({ gridIndex, gridData, macroWinner, isActive, isLastMoveGrid, lastMoveSquare, onSquareClick }) => {
   const getContainerClasses = () => {
     let base = 'relative rounded-lg transition-all duration-300 shadow-sm';
 
@@ -29,8 +29,9 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
         key={squareIndex}
         onClick={() => onSquareClick(squareIndex)}
         disabled={!isActive || value !== null}
+        aria-label={`Grid ${(gridIndex ?? 0) + 1}, cell ${squareIndex + 1}${value ? ` (${value})` : ''}`}
         className={`
-          relative aspect-square flex items-center justify-center
+          relative w-full min-w-[24px] min-h-[24px] aspect-square flex items-center justify-center
           text-xs sm:text-base md:text-xl lg:text-2xl font-bold font-sketch transition-all duration-200
           ${
             !isActive || value !== null
