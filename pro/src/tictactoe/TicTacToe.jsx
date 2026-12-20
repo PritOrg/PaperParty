@@ -27,6 +27,15 @@ const TicTacToe = () => {
   const navigate = useNavigate();
 
   const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
+  const [playTurn] = useSound('/sounds/turn.wav', { volume: 0.5, soundEnabled: !isMuted });
+
+  useEffect(() => {
+    if (gameState === 'playing' && currentTurn === socket?.id) {
+      playTurn();
+    }
+  }, [gameState, currentTurn, socket?.id, playTurn]);
+
+  useEffect(() => () => confetti.reset(), []);
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;

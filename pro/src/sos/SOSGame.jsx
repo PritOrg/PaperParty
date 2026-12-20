@@ -341,10 +341,13 @@ const SOSGame = () => {
           <label className="paper-font text-sm text-ink/60">Join Room</label>
           <input
             type="text"
-            placeholder="Room Code"
-            className="sketch-input w-full mt-1 mb-2"
+            placeholder="Room Code (e.g. ABC123)"
+            className="sketch-input w-full mt-1 mb-2 uppercase"
             maxLength={6}
             ref={joinRoomIdRef}
+            onChange={(e) => {
+              e.target.value = e.target.value.toUpperCase();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 const roomId = e.target.value.trim();

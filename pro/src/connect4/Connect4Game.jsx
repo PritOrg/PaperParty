@@ -30,6 +30,13 @@ const Connect4Game = () => {
 
   const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
   const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
+  const [playTurn] = useSound('/sounds/turn.wav', { volume: 0.5, soundEnabled: !isMuted });
+
+  useEffect(() => {
+    if (gameState === 'playing' && myPlayerIndex !== -1 && currentTurn === myPlayerIndex) {
+      playTurn();
+    }
+  }, [gameState, currentTurn, myPlayerIndex, playTurn]);
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;
@@ -339,10 +346,13 @@ const Connect4Game = () => {
           <label className="paper-font text-sm text-ink/60">Join Room</label>
           <input
             type="text"
-            placeholder="Room Code"
-            className="sketch-input w-full mt-1 mb-2"
+            placeholder="Room Code (e.g. ABC123)"
+            className="sketch-input w-full mt-1 mb-2 uppercase"
             maxLength={6}
             ref={joinRoomIdRef}
+            onChange={(e) => {
+              e.target.value = e.target.value.toUpperCase();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 const roomId = e.target.value.trim();

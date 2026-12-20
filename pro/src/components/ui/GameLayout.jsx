@@ -54,6 +54,12 @@ const GameLayout = ({ players = [], children }) => {
 
   return (
     <div className="min-h-screen bg-paper flex flex-col">
+      <a
+        href="#main-game-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 sketch-button bg-paper text-ink px-3 py-1.5 text-sm"
+      >
+        Skip to game
+      </a>
       {/* Info Zone — respects top safe area via p-4, border-b separation */}
       <nav className="flex items-center justify-between px-4 py-3 border-b border-ink/10">
         <div className="flex items-center gap-3">
@@ -112,7 +118,9 @@ const GameLayout = ({ players = [], children }) => {
       )}
 
       {/* Canvas Zone — centered, no content hidden behind fixed bars */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">{children}</main>
+      <main id="main-game-content" className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        {children}
+      </main>
     </div>
   );
 };
