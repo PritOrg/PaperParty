@@ -13,6 +13,7 @@ import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
 import useSound from 'use-sound';
+import { Eye } from 'lucide-react';
 
 const SOSGame = () => {
   const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } =
@@ -240,7 +241,10 @@ const SOSGame = () => {
         <div className="flex flex-col items-center gap-4 p-4">
           {isSpectator && (
             <div className="sketch-card px-4 py-2 bg-blue-100">
-              <span className="paper-font text-blue-700 font-semibold">👁️ Spectating</span>
+              <span className="paper-font text-blue-700 font-semibold inline-flex items-center gap-1.5">
+                <Eye size={16} aria-hidden="true" />
+                Spectating
+              </span>
             </div>
           )}
           <TurnIndicator players={players} currentTurn={currentTurn} />

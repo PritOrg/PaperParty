@@ -16,7 +16,7 @@ import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
-import { Users, Trophy, Grid3X3, Sparkles } from 'lucide-react';
+import { Users, Trophy, Grid3X3, Sparkles, MapPin } from 'lucide-react';
 import MacroGrid from './components/MacroGrid';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
@@ -562,8 +562,9 @@ const UTTTGame = () => {
 
             {/* Grid hint */}
             {activeGrid !== null && gameState === 'playing' && (
-              <div className="text-center mt-4 font-handwriting text-xs sm:text-sm text-gray-600 bg-blue-50 px-4 py-2 rounded-lg border border-blue-200/50">
-                📍 You must play in grid {activeGrid + 1}
+              <div className="text-center mt-4 font-handwriting text-xs sm:text-sm text-gray-600 bg-blue-50 px-4 py-2 rounded-lg border border-blue-200/50 inline-flex items-center justify-center gap-1.5">
+                <MapPin size={14} aria-hidden="true" />
+                <span>You must play in grid {activeGrid + 1}</span>
               </div>
             )}
           </div>
