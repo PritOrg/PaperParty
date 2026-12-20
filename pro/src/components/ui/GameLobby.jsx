@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Copy, Check, CheckCircle2, CheckSquare, Square, Eye, Share2, Rocket } from 'lucide-react';
 import SketchButton from './SketchButton';
 import AvatarSelector from './AvatarSelector';
 import CountdownOverlay from './CountdownOverlay';
@@ -78,9 +79,26 @@ const GameLobby = ({
         <div className="text-center">
           <p className="text-sm text-ink/60 paper-font">Room Code</p>
           <p className="text-3xl font-sketch text-ink tracking-widest">{roomId}</p>
-          <SketchButton onClick={handleCopy} className="mt-2 text-sm">
-            {copied ? '✓ Copied!' : '📋 Copy Room Code'}
+          <SketchButton
+            onClick={handleCopy}
+            aria-label="Copy room code"
+            className="mt-2 text-sm inline-flex items-center gap-1.5"
+          >
+            {copied ? (
+              <>
+                <Check size={14} aria-hidden="true" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy size={14} aria-hidden="true" />
+                <span>Copy Room Code</span>
+              </>
+            )}
           </SketchButton>
+          <span role="status" aria-live="polite" className="sr-only">
+            {copied ? 'Room code copied to clipboard' : ''}
+          </span>
         </div>
 
         {customizationSlot && <div className="space-y-2 pt-2 border-t border-ink/10">{customizationSlot}</div>}
@@ -108,7 +126,10 @@ const GameLobby = ({
           style={{ animation: actuallyCanStart ? 'none' : 'sketch-wiggle 2s ease-in-out infinite' }}
         >
           {actuallyCanStart ? (
-            <span className="paper-font text-green-700 font-semibold">✅ Ready to start!</span>
+            <span className="paper-font text-green-700 font-semibold inline-flex items-center gap-1.5">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              Ready to start!
+            </span>
           ) : (
             <span className="paper-font text-ink/70">
               {waitingLabel || 'Waiting for players'}
@@ -127,14 +148,18 @@ const GameLobby = ({
               className="flex items-center gap-2 player-badge"
               style={{ transform: 'none', border: 'none', padding: '0.25rem 0' }}
             >
-              <span className="text-lg">{p.connected !== false ? '☑️' : '☐'}</span>
+              <span className="text-ink" aria-hidden="true">
+                {p.connected !== false ? <CheckSquare size={16} /> : <Square size={16} />}
+              </span>
               <span className="paper-font text-ink">{p.name}</span>
               {i === 0 && <span className="text-xs text-ink/50 ml-auto paper-font">host</span>}
             </div>
           ))}
           {Array.from({ length: Math.max(0, minPlayers - players.length) }).map((_, i) => (
             <div key={`empty-${i}`} className="flex items-center gap-2" style={{ opacity: 0.4 }}>
-              <span className="text-lg">☐</span>
+              <span className="text-ink" aria-hidden="true">
+                <Square size={16} />
+              </span>
               <span className="paper-font text-ink/50">Waiting...</span>
             </div>
           ))}
@@ -145,7 +170,7 @@ const GameLobby = ({
             <p className="paper-font text-sm text-ink/60">Spectators ({spectators.length})</p>
             {spectators.map((s, i) => (
               <div key={s.id || i} className="flex items-center gap-2" style={{ padding: '0.25rem 0' }}>
-                <span className="text-lg">👁️</span>
+                <Eye size={16} className="text-ink/70" aria-hidden="true" />
                 <span className="paper-font text-ink/70">{s.name}</span>
               </div>
             ))}
@@ -159,9 +184,13 @@ const GameLobby = ({
               <input
                 type="text"
                 placeholder="Enter Room ID"
-                className="flex-1 px-3 py-2 border border-ink/30 rounded sketch-font text-ink bg-white/80"
+                className="flex-1 px-3 py-2 border border-ink/30 rounded sketch-font text-ink bg-white/80 uppercase"
                 id="join-room-input"
+                maxLength={6}
                 ref={joinInputRef}
+                onChange={(e) => {
+                  e.target.value = e.target.value.toUpperCase();
+                }}
               />
               <SketchButton
                 onClick={() => {
@@ -177,8 +206,13 @@ const GameLobby = ({
 
         <div className="space-y-2">
           {shareSupported && (
-            <SketchButton onClick={handleShare} className="w-full">
-              📤 Invite Friends
+            <SketchButton
+              onClick={handleShare}
+              aria-label={`Invite friends to ${gameName}`}
+              className="w-full inline-flex items-center justify-center gap-2"
+            >
+              <Share2 size={15} aria-hidden="true" />
+              <span>Invite Friends</span>
             </SketchButton>
           )}
 
@@ -188,10 +222,19 @@ const GameLobby = ({
             <SketchButton
               onClick={onStart}
               disabled={!actuallyCanStart}
-              className="w-full"
+              aria-disabled={!actuallyCanStart}
+              aria-label={startLabel}
+              className="w-full inline-flex items-center justify-center gap-2"
               style={{ opacity: actuallyCanStart ? 1 : 0.5, cursor: actuallyCanStart ? 'pointer' : 'not-allowed' }}
             >
-              {actuallyCanStart ? `🚀 ${startLabel}` : `Need ${minPlayers - players.length} more player(s)`}
+              {actuallyCanStart ? (
+                <>
+                  <Rocket size={15} aria-hidden="true" />
+                  <span>{startLabel}</span>
+                </>
+              ) : (
+                `Need ${minPlayers - players.length} more player(s)`
+              )}
             </SketchButton>
           )}
 

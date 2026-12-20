@@ -6,12 +6,11 @@ import GameLobby from '../components/ui/GameLobby';
 import MatchReport from '../components/ui/MatchReport';
 import SketchButton from '../components/ui/SketchButton';
 import TurnIndicator from '../components/ui/TurnIndicator';
-import { sketchPopupClass, AvatarSelector } from '../components/ui';
+import { sketchPopupClass, AvatarSelector, PreGameHero } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
 import useSound from 'use-sound';
-import { ArrowLeft } from 'lucide-react';
 
 const SOSGame = () => {
   const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } =
@@ -286,18 +285,11 @@ const SOSGame = () => {
   }
 
   return (
-    <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-      <div className="sketch-card p-8 max-w-sm w-full space-y-6">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Back to games"
-            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-          </button>
-          <h2 className="text-2xl font-sketch text-center text-ink flex-1 pr-9">SOS</h2>
-        </div>
+    <PreGameHero
+      title="SOS"
+      tagline="Place S or O on the grid to form SOS lines and earn extra turns."
+      playersLabel="2 + spectators"
+    >
 
         <div>
           <label className="paper-font text-sm text-ink/60">Your Name</label>
@@ -375,8 +367,7 @@ const SOSGame = () => {
             Join as Spectator
           </SketchButton>
         </div>
-      </div>
-    </div>
+    </PreGameHero>
   );
 };
 

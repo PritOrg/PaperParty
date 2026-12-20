@@ -43,7 +43,8 @@ export const GameProvider = ({ children }) => {
     const host = window.location.hostname || 'localhost';
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const port = import.meta.env.VITE_PORT || 4000;
-    const newSocket = io(`${protocol}//${host}:${port}`);
+    const socketUrl = import.meta.env.VITE_API_URL || `${protocol}//${host}:${port}`;
+    const newSocket = io(socketUrl);
     socketRef.current = newSocket;
     setSocket(newSocket);
 

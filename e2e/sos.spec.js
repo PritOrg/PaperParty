@@ -32,7 +32,7 @@ test.describe('SOS E2E', () => {
     await page2.waitForTimeout(1000);
 
     // Fill room code and join
-    const joinInput = page2.locator('input[placeholder="Room Code"]');
+    const joinInput = page2.locator('input[placeholder^="Room Code"]');
     await joinInput.waitFor({ state: 'visible', timeout: 5000 });
     await joinInput.fill(roomCode);
     await page2.locator('button:has-text("Join as Player")').click();
@@ -117,7 +117,7 @@ test.describe('SOS E2E', () => {
     // P2 join
     await navigateToGame(page2, '/sos');
     await page2.waitForTimeout(1000);
-    const joinInput = page2.locator('input[placeholder="Room Code"]');
+    const joinInput = page2.locator('input[placeholder^="Room Code"]');
     await joinInput.waitFor({ state: 'visible', timeout: 5000 });
     await joinInput.fill(roomCode);
     await page2.locator('button:has-text("Join as Player")').click();

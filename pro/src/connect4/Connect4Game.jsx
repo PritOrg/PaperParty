@@ -11,7 +11,8 @@ import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
 import useSound from 'use-sound';
-import { ArrowDown, ArrowLeft } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
+import PreGameHero from '../components/ui/PreGameHero';
 
 const Connect4Game = () => {
   const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } = useGameContext();
@@ -310,18 +311,11 @@ const Connect4Game = () => {
   }
 
   return (
-    <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-      <div className="sketch-card p-8 max-w-sm w-full space-y-6">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Back to games"
-            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-          </button>
-          <h2 className="text-2xl font-sketch text-center text-ink flex-1 pr-9">Connect 4</h2>
-        </div>
+    <PreGameHero
+      title="Connect 4"
+      tagline="Drop discs into columns and connect 4 in a row before your rival does."
+      playersLabel="2 + spectators"
+    >
 
         <div>
           <label className="paper-font text-sm text-ink/60">Your Name</label>
@@ -384,8 +378,7 @@ const Connect4Game = () => {
             Join as Spectator
           </SketchButton>
         </div>
-      </div>
-    </div>
+    </PreGameHero>
   );
 };
 

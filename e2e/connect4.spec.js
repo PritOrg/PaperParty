@@ -60,9 +60,9 @@ test.describe('Connect4 E2E', () => {
     await expect(boardCells1).toHaveCount(42);
     await expect(boardCells2).toHaveCount(42);
 
-    // Both should see column drop buttons (7 ⬇️ buttons)
-    const dropButtons1 = page1.locator('button:has-text("⬇️")');
-    const dropButtons2 = page2.locator('button:has-text("⬇️")');
+    // Both should see column drop buttons (7 accessible drop buttons)
+    const dropButtons1 = page1.locator('button[aria-label^="Drop disc in column"]');
+    const dropButtons2 = page2.locator('button[aria-label^="Drop disc in column"]');
     await expect(dropButtons1).toHaveCount(7);
     await expect(dropButtons2).toHaveCount(7);
 

@@ -203,5 +203,30 @@ describe('TicTacToe Game Logic', function () {
         }, 150);
       });
     });
+
+    it('should update creator and currentTurn when creator reconnects', (done) => {
+      setupGame((roomId) => {
+        const p1Id = player1.id;
+        player1.disconnect();
+
+        setTimeout(() => {
+          const player1b = client(`http://localhost:${port}`);
+          player1b.on('connect', () => {
+            player1b.emit('ttt_reconnect', { roomId, playerId: p1Id });
+            player1b.once('ttt_roomInfo', (room) => {
+              expect(room.gameState).to.equal('playing');
+              expect(room.creator).to.equal(player1b.id);
+              expect(room.currentTurn).to.equal(player1b.id);
+              player1b.emit('ttt_makeMove', { roomId, position: 0 });
+              player1b.once('ttt_moveMade', (move) => {
+                expect(move.position).to.equal(0);
+                player1b.disconnect();
+                done();
+              });
+            });
+          });
+        }, 150);
+      });
+    });
   });
 });

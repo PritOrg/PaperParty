@@ -126,8 +126,8 @@ async function clickNthCell(page, gridSelector, n) {
 }
 
 async function directJoinRoom(page, roomCode) {
-  await page.locator('input[placeholder="Room Code"]').waitFor({ state: 'visible', timeout: 5000 });
-  await page.locator('input[placeholder="Room Code"]').fill(roomCode);
+  await page.locator('input[placeholder^="Room Code"]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('input[placeholder^="Room Code"]').fill(roomCode);
   await page.locator('button:has-text("Join as Player")').click();
 }
 
