@@ -277,7 +277,7 @@ const Connect4Game = () => {
                     key={`${r}-${c}`}
                     className={`w-10 h-10 sm:w-12 sm:h-12 border-2 rounded-full flex items-center justify-center ${
                       isWinning ? 'border-yellow-400 ring-2 ring-yellow-400' : 'border-ink/20'
-                    } ${isLastMove ? 'ring-2 ring-sky-400' : ''}`}
+                    } ${isLastMove ? 'ring-4 ring-[#F59E0B] animate-move-pop' : ''}`}
                   >
                     {cell !== null && (
                       <div className={`w-8 h-8 rounded-full ${cell === 0 ? 'bg-red-500' : 'bg-yellow-500'}`} />

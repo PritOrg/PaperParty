@@ -13,7 +13,7 @@ import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckSquare, Square } from 'lucide-react';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 
@@ -305,7 +305,13 @@ const TicTacToe = () => {
           <div className="flex flex-col gap-2">
             {players.map((p, _idx) => (
               <div key={p.id} className="flex items-center gap-2 sketch-border px-3 py-2">
-                <span className="text-lg">{p.connected !== false ? '☑️' : '☐'}</span>
+                <span className="inline-flex items-center" aria-hidden="true">
+                  {p.connected !== false ? (
+                    <CheckSquare size={16} className="text-green-600" />
+                  ) : (
+                    <Square size={16} className="text-ink/40" />
+                  )}
+                </span>
                 <span className="font-handwriting text-ink flex-1 truncate">{p.name}</span>
                 {p.id === socket?.id && <span className="text-xs opacity-60">(You)</span>}
               </div>
