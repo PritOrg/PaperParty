@@ -9,7 +9,7 @@ import React from 'react';
 const PlayerAvatar = ({ playerName, isActive, isMyTurn, turnTimer, isCurrentPlayer = false }) => {
   if (!playerName) return null;
   const initials = playerName.slice(0, 2);
-  const timerProgress = turnTimer !== null ? turnTimer / 30 : undefined;
+  const timerProgress = typeof turnTimer === 'number' && !Number.isNaN(turnTimer) ? String(turnTimer / 30) : undefined;
 
   return (
     <div className="flex flex-col items-center gap-1">

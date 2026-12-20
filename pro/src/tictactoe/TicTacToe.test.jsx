@@ -16,7 +16,7 @@ const mockSocket = {
 
 vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('canvas-confetti', () => ({ default: Object.assign(vi.fn(), { reset: vi.fn() }) }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
 
 const Wrapper = ({ children }) => (
@@ -151,13 +151,17 @@ describe('TicTacToe', () => {
   describe('Avatar Selector', () => {
     it('shows avatar icon selector in the lobby when no room', () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      const avatarButtons = screen.getAllByRole('button').filter((b) => b.querySelector('svg'));
+      const avatarButtons = screen
+        .getAllByRole('button')
+        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
       expect(avatarButtons.length).toBe(12);
     });
 
     it('allows selecting an avatar icon', async () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      const avatarButtons = screen.getAllByRole('button').filter((b) => b.querySelector('svg'));
+      const avatarButtons = screen
+        .getAllByRole('button')
+        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
       await act(async () => {
         fireEvent.click(avatarButtons[1]);
       });

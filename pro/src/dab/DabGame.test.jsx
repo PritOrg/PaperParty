@@ -75,12 +75,15 @@ describe('DabGame', () => {
       expect(screen.getByText('Join Room')).toBeTruthy();
     });
 
-    it('emits dab_startGame when Start Game is clicked', async () => {
+    it('emits dab_createRoom when Start Game is clicked', async () => {
       render(<DabGame />, { wrapper: Wrapper });
       await act(async () => {
         fireEvent.click(screen.getByText('Start Game'));
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('dab_startGame', expect.objectContaining({ rows: 9, cols: 9 }));
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'dab_createRoom',
+        expect.objectContaining({ mode: 'classic', customRows: 9, customCols: 9 }),
+      );
     });
   });
 
@@ -100,7 +103,10 @@ describe('DabGame', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('Start Game'));
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('dab_startGame', expect.objectContaining({ rows: 14, cols: 14 }));
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'dab_createRoom',
+        expect.objectContaining({ mode: 'extended', customRows: 14, customCols: 14 }),
+      );
     });
   });
 

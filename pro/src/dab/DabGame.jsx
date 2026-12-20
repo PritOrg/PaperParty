@@ -80,13 +80,20 @@ const DabGame = () => {
     });
   }, [socket, clearRoomId, navigate, roomId]);
 
-  const handleStart = useCallback(
+  const handleCreateRoom = useCallback(
     ({ rows: gameRows, cols: gameCols }) => {
       setRows(gameRows);
       setCols(gameCols);
-      socket.emit('dab_startGame', { roomId, rows: gameRows, cols: gameCols });
+      socket.emit('dab_createRoom', {
+        mode,
+        customRows: gameRows,
+        customCols: gameCols,
+        playerName: profile.name || playerName,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+      });
     },
-    [roomId, socket],
+    [mode, profile, playerName, socket],
   );
 
   const handleJoin = useCallback(
@@ -318,8 +325,8 @@ const DabGame = () => {
 
   const handleStartGame = useCallback(() => {
     if (!roomId) return;
-    handleStart({ rows, cols });
-  }, [handleStart, roomId, rows, cols]);
+    socket.emit('dab_startGame', { roomId, rows, cols });
+  }, [roomId, rows, cols, socket]);
 
   const handleUndoRequest = useCallback(() => {
     socket.emit('dab_requestRedo', roomId);
@@ -404,7 +411,7 @@ const DabGame = () => {
         setCustomRows={setCustomRows}
         customCols={customCols}
         setCustomCols={setCustomCols}
-        onStart={handleStart}
+        onStart={handleCreateRoom}
         onJoin={handleJoin}
       />
     );

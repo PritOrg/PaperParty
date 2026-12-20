@@ -35,7 +35,7 @@ const TicTacToe = () => {
     }
   }, [gameState, currentTurn, socket?.id, playTurn]);
 
-  useEffect(() => () => confetti.reset(), []);
+  useEffect(() => () => confetti?.reset?.(), []);
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;
