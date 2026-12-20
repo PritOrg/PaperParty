@@ -13,7 +13,7 @@ import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
 import useSound from 'use-sound';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, Eye } from 'lucide-react';
 import PreGameHero from '../components/ui/PreGameHero';
 
 const Connect4Game = () => {
@@ -254,7 +254,10 @@ const Connect4Game = () => {
         <div className="flex flex-col items-center gap-4 p-4">
           {isSpectator && (
             <div className="sketch-card px-4 py-2 bg-blue-100">
-              <span className="paper-font text-blue-700 font-semibold">👁️ Spectating</span>
+              <span className="paper-font text-blue-700 font-semibold inline-flex items-center gap-1.5">
+                <Eye size={16} aria-hidden="true" />
+                Spectating
+              </span>
             </div>
           )}
 

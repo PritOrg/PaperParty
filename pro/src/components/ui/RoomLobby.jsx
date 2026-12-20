@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Copy, CheckCircle2, CheckSquare, Square, Eye, Share2, Rocket } from 'lucide-react';
 import SketchButton from './SketchButton';
 import CountdownOverlay from './CountdownOverlay';
 
@@ -63,7 +64,7 @@ const RoomLobby = ({
               aria-label="Copy room code"
               className="ml-2 p-1.5"
             >
-              📋
+              <Copy size={16} aria-hidden="true" />
             </SketchButton>
           </div>
         </div>
@@ -74,7 +75,10 @@ const RoomLobby = ({
           style={{ animation: canStart ? 'none' : 'sketch-wiggle 2s ease-in-out infinite' }}
         >
           {canStart ? (
-            <span className="paper-font text-green-700 font-semibold">✅ Ready to start!</span>
+            <span className="paper-font text-green-700 font-semibold inline-flex items-center gap-1.5">
+              <CheckCircle2 size={16} className="text-green-600" aria-hidden="true" />
+              Ready to start!
+            </span>
           ) : (
             <span className="paper-font text-ink/70">Waiting for players{dots}</span>
           )}
@@ -92,8 +96,12 @@ const RoomLobby = ({
               style={{ transform: 'none', border: 'none', padding: '0.25rem 0' }}
               aria-label={`${p.name}, ${p.connected !== false ? 'connected' : 'waiting'}`}
             >
-              <span className="text-lg" aria-hidden="true">
-                {p.connected !== false ? '☑️' : '☐'}
+              <span className="inline-flex items-center" aria-hidden="true">
+                {p.connected !== false ? (
+                  <CheckSquare size={16} className="text-green-600" />
+                ) : (
+                  <Square size={16} className="text-ink/40" />
+                )}
               </span>
               <span className="paper-font text-ink">{p.name}</span>
               {i === 0 && <span className="text-xs text-ink/50 ml-auto paper-font">host</span>}
@@ -102,7 +110,7 @@ const RoomLobby = ({
           {/* Empty slots */}
           {Array.from({ length: Math.max(0, minPlayers - players.length) }).map((_, i) => (
             <div key={`empty-${i}`} className="flex items-center gap-2" style={{ opacity: 0.4 }}>
-              <span className="text-lg" aria-hidden="true">☐</span>
+              <Square size={16} className="text-ink/40" aria-hidden="true" />
               <span className="paper-font text-ink/50">Waiting...</span>
             </div>
           ))}
@@ -114,7 +122,7 @@ const RoomLobby = ({
             <p className="paper-font text-sm text-ink/60">Spectators ({spectators.length})</p>
             {spectators.map((s, i) => (
               <div key={s.id || i} className="flex items-center gap-2" style={{ padding: '0.25rem 0' }}>
-                <span className="text-lg" aria-hidden="true">👁️</span>
+                <Eye size={16} className="text-ink/60" aria-hidden="true" />
                 <span className="paper-font text-ink/70">{s.name}</span>
               </div>
             ))}
@@ -126,10 +134,11 @@ const RoomLobby = ({
           {shareSupported && (
             <SketchButton
               onClick={handleShare}
-              className="w-full"
+              className="w-full inline-flex items-center justify-center gap-1.5"
               aria-label={`Invite friends to ${gameName}`}
             >
-              📤 Invite Friends
+              <Share2 size={16} aria-hidden="true" />
+              Invite Friends
             </SketchButton>
           )}
 
@@ -145,7 +154,16 @@ const RoomLobby = ({
                 cursor: canStart && !loading ? 'pointer' : 'not-allowed',
               }}
             >
-              {loading ? 'Starting…' : canStart ? '🚀 Start Game' : `Need ${minPlayers - players.length} more player(s)`}
+              {loading ? (
+                'Starting…'
+              ) : canStart ? (
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  <Rocket size={16} aria-hidden="true" />
+                  Start Game
+                </span>
+              ) : (
+                `Need ${minPlayers - players.length} more player(s)`
+              )}
             </SketchButton>
           )}
 

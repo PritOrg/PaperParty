@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import SoundToggle from './SoundToggle';
 
 /**
  * Shared pre-game hero wrapper for PaperParty games:
@@ -31,6 +32,7 @@ const PreGameHero = ({ title, tagline, playersLabel, children }) => {
                 {playersLabel}
               </span>
             )}
+            <SoundToggle />
             <ThemeToggle />
           </div>
         </div>

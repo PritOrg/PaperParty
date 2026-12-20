@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import Swal from 'sweetalert2';
+import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { sketchPopupClass } from './SketchPopup';
 import { useGameContext } from '../../context/GameContext';
@@ -50,6 +51,7 @@ const GameLayout = ({ players = [], children }) => {
     try {
       await navigator.clipboard.writeText(roomId);
       setCopiedLabel('Copied!');
+      toast.success('Room code copied!');
       setTimeout(() => setCopiedLabel(''), 1500);
     } catch (error) {
       setCopiedLabel('Copy failed');
