@@ -8,10 +8,10 @@ import SketchButton from '../components/ui/SketchButton';
 import TurnIndicator from '../components/ui/TurnIndicator';
 import LastMoveBadge from '../components/ui/LastMoveBadge';
 import { fireVictoryCelebration } from '../utils/celebrations';
-import { AvatarSelector, AvatarReactionBar, sketchPopupClass } from '../components/ui';
+import { showSwal, showError } from '../utils/swal';
+import { AvatarSelector, AvatarReactionBar } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
-import Swal from 'sweetalert2';
 import useSound from 'use-sound';
 import { ArrowDown, Eye } from 'lucide-react';
 import PreGameHero from '../components/ui/PreGameHero';
@@ -129,22 +129,19 @@ const Connect4Game = () => {
         setWinner(null);
       },
       c4_alert: ({ icon, title, text }) => {
-        Swal.fire({ icon, title, text });
+        showSwal({ icon, title, text });
       },
       c4_reconnectFailed: ({ reason, roomId: _failedRoomId }) => {
-        Swal.fire({
-          title: 'Reconnection Failed',
-          text:
-            reason === 'room_not_found'
-              ? 'The room no longer exists.'
-              : reason === 'player_not_found'
-                ? 'Your player session was not found.'
-                : reason === 'game_already_ended'
-                  ? 'The game has ended.'
-                  : 'Could not reconnect to the game.',
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        }).then(() => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
           clearReconnect();
           clearRoomId();
           setGameState('lobby');
@@ -152,11 +149,10 @@ const Connect4Game = () => {
         });
       },
       server_shutdown: ({ message }) => {
-        Swal.fire({
+        showSwal({
           title: 'Server Shutting Down',
           text: message || 'The server is going down for maintenance.',
           icon: 'info',
-          customClass: { popup: sketchPopupClass },
         }).then(() => {
           clearReconnect();
           clearRoomId();

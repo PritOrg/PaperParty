@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
 import confetti from 'canvas-confetti';
 import useSound from 'use-sound';
 import { Eye } from 'lucide-react';
@@ -8,6 +7,7 @@ import { useGameContext } from '../context/GameContext';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import { fireMiniCelebration, fireVictoryCelebration, fireErrorFeedback } from '../utils/celebrations';
+import { showSwal } from '../utils/swal';
 import {
   GameLayout,
   GameLobby,
@@ -19,7 +19,6 @@ import {
   AvatarReactionBar,
   AvatarSelector,
   PreGameHero,
-  sketchPopupClass,
 } from '../components/ui';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -161,7 +160,7 @@ const HangmanGame = () => {
       setGameState('paused');
     },
     hang_alert: ({ icon, title, text }) => {
-      Swal.fire({ icon, title, text, customClass: { popup: sketchPopupClass } });
+      showSwal({ icon, title, text });
     },
     hang_reconnectFailed: () => {
       clearRoomId(roomId);

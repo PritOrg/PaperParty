@@ -5,6 +5,7 @@ import TicTacToe from './TicTacToe';
 import { GameProvider } from '../context/GameContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal, showConfirm, showInput } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -18,6 +19,15 @@ vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
 vi.mock('canvas-confetti', () => ({ default: Object.assign(vi.fn(), { reset: vi.fn() }) }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
   <ThemeProvider>
@@ -166,6 +176,30 @@ describe('TicTacToe', () => {
         fireEvent.click(avatarButtons[1]);
       });
       expect(avatarButtons[1].className).toContain('border-ink');
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when ttt_playerLeft is received', async () => {
+      render(<TicTacToe />, { wrapper: Wrapper });
+
+      const cb = findEventCb('ttt_roomInfo');
+      await act(async () => {
+        cb(playingRoomInfo);
+      });
+
+      const playerLeftCb = findEventCb('ttt_playerLeft');
+      await act(async () => {
+        playerLeftCb();
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Player Left',
+          text: 'The opponent has left the party.',
+          icon: 'warning',
+        })
+      );
     });
   });
 });
