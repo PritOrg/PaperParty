@@ -4,7 +4,8 @@ import GameLobby from '../components/ui/GameLobby';
 import MatchReport from '../components/ui/MatchReport';
 import UndoUI from '../components/ui/UndoUI';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
-import { SketchButton, SketchCard, sketchPopupClass, GameLayout, AvatarReactionBar } from '../components/ui';
+import { SketchButton, SketchCard, sketchPopupClass, GameLayout, AvatarReactionBar, LastMoveBadge } from '../components/ui';
+import { fireMiniCelebration } from '../utils/celebrations';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import Swal from 'sweetalert2';
@@ -51,6 +52,7 @@ const DabGame = () => {
   const [boxes, setBoxes] = useState([]);
   const [scores, setScores] = useState([]);
   const [lastMove, setLastMove] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const [mode, setMode] = useState('classic');
   const [customRows, setCustomRows] = useState(5);
   const [customCols, setCustomCols] = useState(5);
@@ -188,17 +190,17 @@ const DabGame = () => {
           if (lineType === 'v') copy[r][c] = movePlayerIndex;
           return copy;
         });
+        const actor = players[movePlayerIndex]?.name || 'Player';
+        setLastAction({
+          playerName: actor,
+          action:
+            claimedBoxes && claimedBoxes.length > 0
+              ? `claimed ${claimedBoxes.length} box${claimedBoxes.length > 1 ? 'es' : ''}!`
+              : `drew ${lineType === 'h' ? 'horizontal' : 'vertical'} line (${r + 1}, ${c + 1})`,
+        });
         if (claimedBoxes && claimedBoxes.length > 0) {
           playBox();
-          const playerColor = players[movePlayerIndex]?.color || PLAYER_COLORS[movePlayerIndex] || '#2a2a3e';
-          confetti({
-            particleCount: 25,
-            spread: 35,
-            origin: { y: 0.6 },
-            colors: [playerColor],
-            decay: 0.85,
-            gravity: 0.5,
-          });
+          fireMiniCelebration('Box Claimed!', `${actor} claimed ${claimedBoxes.length} box(es)!`);
           setBoxes((prev) => {
             const copy = prev.map((row) => [...row]);
             for (const box of claimedBoxes) copy[box.r][box.c] = movePlayerIndex;
@@ -508,6 +510,12 @@ const DabGame = () => {
                 onAllow={() => handleUndoResponse(true)}
                 onDeny={() => handleUndoResponse(false)}
               />
+
+              {lastAction && (
+                <div className="flex justify-center">
+                  <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />
+                </div>
+              )}
 
               {gameState === 'playing' && (
                 <SketchCard className="p-4">

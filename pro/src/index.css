@@ -256,6 +256,26 @@ body {
   50% { opacity: 0.6; transform: scale(1.05); }
 }
 
+@keyframes move-pop {
+  0% { opacity: 0.4; transform: scale(0.72); }
+  65% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes error-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.animate-move-pop {
+  animation: move-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-error-shake {
+  animation: error-shake 240ms ease-in-out;
+}
+
 /* Reduced-motion: disable non-essential motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -265,5 +285,5 @@ body {
     scroll-behavior: auto !important;
   }
   .sketch-button { transform: none !important; }
-  .animate-pulse-transform { animation: none !important; opacity: 1 !important; }
+  .animate-pulse-transform, .animate-move-pop, .animate-error-shake { animation: none !important; opacity: 1 !important; }
 }

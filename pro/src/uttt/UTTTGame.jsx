@@ -7,6 +7,7 @@ import {
   GameLayout,
   AvatarSelector,
   ScoreBoard,
+  LastMoveBadge,
   AvatarReactionBar,
   MatchReport,
   GameLobby,
@@ -38,6 +39,7 @@ const UTTTGame = () => {
   const [activeGrid, setActiveGrid] = useState(null);
   const [scores, setScores] = useState({ X: 0, O: 0 });
   const [lastMove, setLastMove] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const navigate = useNavigate();
 
@@ -141,6 +143,13 @@ const UTTTGame = () => {
         setActiveGrid(room.activeGrid);
         setScores(room.scores);
         setLastMove(room.lastMove);
+        if (room.lastMove) {
+          const prevPlayer = players.find((p) => p.id !== room.currentTurn)?.name || 'Player';
+          setLastAction({
+            playerName: prevPlayer,
+            action: `played grid ${room.lastMove.gridIndex + 1}, cell ${room.lastMove.squareIndex + 1}`,
+          });
+        }
       },
       uttt_gameStarted: () => {
         logger.socket('⬅️', 'uttt_gameStarted', 'Game started!');
@@ -483,7 +492,8 @@ const UTTTGame = () => {
             </SketchCard>
 
             {/* Game Board */}
-            <div className="mb-4 sm:mb-6">
+            <div className="mb-4 sm:mb-6 flex flex-col items-center gap-3">
+              {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
               <MacroGrid
                 board={board}
                 macroBoard={macroBoard}

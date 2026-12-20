@@ -16,6 +16,7 @@ export { default as AvatarReactionBar } from './AvatarReactionBar';
 export { sketchPopupClass } from './SketchPopup';
 export { default as GameLayout } from './GameLayout';
 export { default as TurnIndicator } from './TurnIndicator';
+export { default as LastMoveBadge } from './LastMoveBadge';
 export { default as MatchReport } from './MatchReport';
 export { default as AvatarSelector, PlayerAvatar } from './AvatarSelector';
 export { default as CountdownOverlay } from './CountdownOverlay';

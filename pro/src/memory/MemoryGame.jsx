@@ -28,9 +28,11 @@ import {
 import { useGameContext } from '../context/GameContext';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
+import { fireMiniCelebration, fireVictoryCelebration } from '../utils/celebrations';
 import {
   GameLayout,
   GameLobby,
+  LastMoveBadge,
   MatchReport,
   SketchButton,
   TurnIndicator,
@@ -76,6 +78,7 @@ const MemoryGame = () => {
   const [size, setSize] = useState(4);
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const [winner, setWinner] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const joinRoomIdRef = useRef(null);
 
   const [playPop] = useSound('/sounds/pop.wav', { volume: 0.5, soundEnabled: !isMuted });
@@ -144,7 +147,9 @@ const MemoryGame = () => {
     mem_pairMatched: (data) => {
       setScores(data.scores || {});
       playWin();
-      confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
+      const actor = players[data.playerIndex]?.name || 'Player';
+      setLastAction({ playerName: actor, action: `matched a ${data.symbol} pair!` });
+      fireMiniCelebration('Pair Matched!', `${actor} scored +1 & gets a bonus turn!`);
     },
     mem_gameOver: (data) => {
       setGameState('ended');
@@ -155,7 +160,7 @@ const MemoryGame = () => {
       setWinner(winPlayer);
       if (winPlayer) {
         playWin();
-        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        fireVictoryCelebration();
       }
     },
     mem_gameRestarted: () => {
@@ -280,6 +285,7 @@ const MemoryGame = () => {
           )}
 
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
 
           <div className="flex flex-wrap gap-3 justify-center">
             {players.map((p, idx) => (
@@ -306,9 +312,9 @@ const MemoryGame = () => {
                   }
                   className={`min-w-[48px] min-h-[48px] sm:w-16 sm:h-16 rounded-2xl border-2 flex items-center justify-center transition-transform duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                     card.matched
-                      ? 'bg-green-100 border-green-500 text-green-700'
+                      ? 'bg-green-100 border-green-500 text-green-700 animate-move-pop'
                       : isRevealed
-                        ? 'bg-amber-100 border-amber-500 text-ink'
+                        ? 'bg-amber-100 border-amber-500 text-ink animate-move-pop'
                         : 'bg-paper border-ink/30 hover:bg-ink/5 text-ink/40 cursor-pointer'
                   }`}
                 >

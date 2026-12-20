@@ -7,9 +7,11 @@ import { Crosshair, Flame, Waves, Eye } from 'lucide-react';
 import { useGameContext } from '../context/GameContext';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
+import { fireMiniCelebration, fireVictoryCelebration } from '../utils/celebrations';
 import {
   GameLayout,
   GameLobby,
+  LastMoveBadge,
   MatchReport,
   SketchButton,
   ScoreBoard,
@@ -35,6 +37,7 @@ const BattleshipGame = () => {
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const [winner, setWinner] = useState(null);
   const [statusBanner, setStatusBanner] = useState('');
+  const [lastAction, setLastAction] = useState(null);
   const joinRoomIdRef = useRef(null);
 
   const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
@@ -102,9 +105,17 @@ const BattleshipGame = () => {
       setStatusBanner('');
     },
     ship_shotFired: (data) => {
+      const actor = players[data.by]?.name || 'Captain';
+      setLastAction({
+        playerName: actor,
+        action: `fired at (${data.row + 1}, ${data.col + 1}) — ${data.sunk ? 'SUNK!' : data.hit ? 'HIT!' : 'Miss'}`,
+      });
       if (data.hit) {
         playWin();
         setStatusBanner(data.sunk ? 'Direct hit — Ship sunk!' : 'Direct hit! Fire again!');
+        if (data.sunk) {
+          fireMiniCelebration('Ship Sunk!', `${actor} sank an enemy vessel!`);
+        }
       } else {
         playMove();
         setStatusBanner('Splash! Miss.');
@@ -119,7 +130,7 @@ const BattleshipGame = () => {
       setWinner(winPlayer);
       if (winPlayer) {
         playWin();
-        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        fireVictoryCelebration();
       }
     },
     ship_gameRestarted: () => {
@@ -241,6 +252,7 @@ const BattleshipGame = () => {
           )}
 
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
 
           <ScoreBoard
             players={players}

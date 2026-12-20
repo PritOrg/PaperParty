@@ -7,9 +7,11 @@ import { Eye } from 'lucide-react';
 import { useGameContext } from '../context/GameContext';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
+import { fireMiniCelebration, fireVictoryCelebration, fireErrorFeedback } from '../utils/celebrations';
 import {
   GameLayout,
   GameLobby,
+  LastMoveBadge,
   MatchReport,
   SketchButton,
   ScoreBoard,
@@ -55,6 +57,8 @@ const HangmanGame = () => {
   const [customHint, setCustomHint] = useState('');
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const [winner, setWinner] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
+  const [shakeDrawing, setShakeDrawing] = useState(false);
   const joinRoomIdRef = useRef(null);
 
   const [playPop] = useSound('/sounds/pop.wav', { volume: 0.5, soundEnabled: !isMuted });
@@ -125,7 +129,17 @@ const HangmanGame = () => {
       setWinner(null);
     },
     hang_letterGuessed: (data) => {
-      if (data.hit) playPop();
+      const actor = players[data.playerIndex]?.name || 'Player';
+      if (data.hit) {
+        playPop();
+        setLastAction({ playerName: actor, action: `found "${data.letter}"!` });
+        fireMiniCelebration('Letter Found!', `${actor} guessed "${data.letter}"`);
+      } else {
+        setLastAction({ playerName: actor, action: `missed "${data.letter}"` });
+        setShakeDrawing(true);
+        setTimeout(() => setShakeDrawing(false), 300);
+        fireErrorFeedback('Wrong Letter', `"${data.letter}" is not in the word`);
+      }
     },
     hang_gameOver: (data) => {
       setGameState('ended');
@@ -136,7 +150,7 @@ const HangmanGame = () => {
       setWinner(winPlayer);
       if (data.solved) {
         playWin();
-        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        fireVictoryCelebration();
       }
     },
     hang_gameRestarted: () => {
@@ -280,6 +294,7 @@ const HangmanGame = () => {
           )}
 
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
 
           <ScoreBoard
             players={players}
@@ -288,7 +303,7 @@ const HangmanGame = () => {
             myPlayerIndex={myPlayerIndex}
           />
 
-          <div className="sketch-card p-6 w-full text-center space-y-4">
+          <div className={`sketch-card p-6 w-full text-center space-y-4 ${shakeDrawing ? 'animate-error-shake' : ''}`}>
             <HangmanDrawing wrongCount={wrongCount} />
             <p className="paper-font text-sm text-ink/70">
               Mistakes: {wrongCount} / {maxWrong}

@@ -7,6 +7,7 @@ import {
   GameLayout,
   AvatarSelector,
   AvatarReactionBar,
+  LastMoveBadge,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
@@ -27,6 +28,7 @@ const Bingo = () => {
   const [isCreator, setIsCreator] = useState(false);
   const [strikedOut, setStrikedOut] = useState('');
   const [turnTimer, setTurnTimer] = useState(30);
+  const [lastAction, setLastAction] = useState(null);
   const navigate = useNavigate();
 
   const strikedNumbersRef = useRef([]);
@@ -133,9 +135,13 @@ const Bingo = () => {
         setStrikedOut('');
         setNumbers(Array.from({ length: 25 }, (_, i) => i + 1));
       },
-      bingo_numberMarked: ({ nextTurn, strikedNumbers }) => {
+      bingo_numberMarked: ({ number, nextTurn, strikedNumbers, markedBy }) => {
         setNumbers((prev) => prev.map((n) => (strikedNumbers.includes(n) ? 'X' : n)));
         setCurrentTurn(nextTurn);
+        const actor = players.find((p) => p.id === markedBy)?.name || 'Player';
+        if (number) {
+          setLastAction({ playerName: actor, action: `called #${number}` });
+        }
         playPop();
       },
       bingo_nextTurn: ({ nextPlayerId, timestamp }) => {
@@ -400,6 +406,11 @@ const Bingo = () => {
                   </button>
                 ))}
               </div>
+              {lastAction && (
+                <div className="mt-3 flex justify-center">
+                  <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />
+                </div>
+              )}
             </div>
 
             <div className="w-full md:w-64 flex flex-col gap-6">

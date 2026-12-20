@@ -6,6 +6,8 @@ import GameLobby from '../components/ui/GameLobby';
 import MatchReport from '../components/ui/MatchReport';
 import SketchButton from '../components/ui/SketchButton';
 import TurnIndicator from '../components/ui/TurnIndicator';
+import LastMoveBadge from '../components/ui/LastMoveBadge';
+import { fireVictoryCelebration } from '../utils/celebrations';
 import { AvatarSelector, AvatarReactionBar, sketchPopupClass } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
@@ -26,6 +28,7 @@ const Connect4Game = () => {
   const [winLine, setWinLine] = useState(null);
   const [winner, setWinner] = useState(null);
   const [lastMove, setLastMove] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const [board, setBoard] = useState([]);
   const joinRoomIdRef = useRef(null);
 
@@ -95,8 +98,12 @@ const Connect4Game = () => {
       },
       c4_moveMade: (data) => {
         setBoard(data.board || []);
-        if (data.lastMove) {
-          setLastMove(data.lastMove);
+        const actor = players[data.playerIndex]?.name || 'Player';
+        if (typeof data.col === 'number') {
+          setLastAction({ playerName: actor, action: `dropped a disc in column ${data.col + 1}` });
+        }
+        if (data.lastMove || typeof data.row === 'number') {
+          setLastMove(data.lastMove || { row: data.row, col: data.col });
           playMove();
         }
       },
@@ -110,6 +117,7 @@ const Connect4Game = () => {
         if (data.winLine) {
           setWinLine(data.winLine.map((c) => `${c.row}-${c.col}`));
           playWin();
+          fireVictoryCelebration();
         }
       },
       c4_gamePaused: () => {
@@ -251,6 +259,7 @@ const Connect4Game = () => {
           )}
 
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
 
           <div
             className="grid grid-cols-7 gap-1 p-4 sketch-card bg-blue-50 relative"

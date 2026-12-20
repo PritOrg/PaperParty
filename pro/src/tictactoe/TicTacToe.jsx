@@ -7,6 +7,7 @@ import {
   GameLayout,
   AvatarSelector,
   AvatarReactionBar,
+  LastMoveBadge,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
@@ -24,6 +25,7 @@ const TicTacToe = () => {
   const [gameState, setGameState] = useState('waiting');
   const [winningCells, setWinningCells] = useState([]);
   const [lastMove, setLastMove] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const navigate = useNavigate();
 
   const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
@@ -94,7 +96,13 @@ const TicTacToe = () => {
       },
       ttt_moveMade: ({ board, lastMove }) => {
         if (board) setBoard([...board]);
-        if (lastMove) setLastMove(lastMove);
+        if (lastMove) {
+          setLastMove(lastMove);
+          const actor = players.find((p) => p.id === currentTurn)?.name || 'Player';
+          const row = Math.floor(lastMove.position / 3) + 1;
+          const col = (lastMove.position % 3) + 1;
+          setLastAction({ playerName: actor, action: `placed ${lastMove.symbol} at (${row}, ${col})` });
+        }
       },
       ttt_nextTurn: ({ nextPlayerId }) => {
         setCurrentTurn(nextPlayerId);
@@ -324,12 +332,13 @@ const TicTacToe = () => {
         {gameState !== 'waiting' && (
           <div className="w-full max-w-sm sm:max-w-md">
             {gameState === 'playing' && (
-              <div className="mb-4 text-center">
+              <div className="mb-4 text-center space-y-2">
                 <div className="flex items-center justify-center gap-2">
                   <span className="font-sketch text-xl text-ink">
                     {currentTurn === socket?.id ? 'Your turn!' : 'Waiting for opponent...'}
                   </span>
                 </div>
+                {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
               </div>
             )}
 

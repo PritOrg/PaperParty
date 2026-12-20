@@ -6,6 +6,8 @@ import GameLobby from '../components/ui/GameLobby';
 import MatchReport from '../components/ui/MatchReport';
 import SketchButton from '../components/ui/SketchButton';
 import TurnIndicator from '../components/ui/TurnIndicator';
+import LastMoveBadge from '../components/ui/LastMoveBadge';
+import { fireMiniCelebration, fireVictoryCelebration } from '../utils/celebrations';
 import { sketchPopupClass, AvatarSelector, PreGameHero } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
@@ -25,6 +27,7 @@ const SOSGame = () => {
   const [desiredSize, setDesiredSize] = useState(6);
   const [board, setBoard] = useState([]);
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
+  const [lastAction, setLastAction] = useState(null);
   const joinRoomIdRef = useRef('');
   const roomLoadedRef = useRef(false);
 
@@ -91,15 +94,22 @@ const SOSGame = () => {
       sos_moveMade: (data) => {
         setBoard(data.board || []);
         playMove();
+        const actor = players[data.playerIndex]?.name || 'Player';
+        setLastAction({
+          playerName: actor,
+          action: `placed ${data.value} at (${data.row + 1}, ${data.col + 1})`,
+        });
         if (data.patterns && data.patterns.length > 0) {
           const cells = data.patterns.flatMap((p) => p.cells.map((c) => `${c.row}-${c.col}`));
           setFlashCells(cells);
           setTimeout(() => setFlashCells([]), 2000);
+          fireMiniCelebration('SOS Scored!', `${actor} earned +${data.patterns.length} & extra turn!`);
         }
       },
       sos_gameOver: () => {
         setGameState('ended');
         playWin();
+        fireVictoryCelebration();
       },
       sos_gamePaused: () => {
         setGameState('paused');
@@ -232,6 +242,7 @@ const SOSGame = () => {
             </div>
           )}
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
           <div className="paper-font text-sm text-ink/60">
             Moves: {board.flat().filter((c) => c).length} / {size * size}
           </div>

@@ -7,9 +7,11 @@ import { Eye } from 'lucide-react';
 import { useGameContext } from '../context/GameContext';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
+import { fireVictoryCelebration } from '../utils/celebrations';
 import {
   GameLayout,
   GameLobby,
+  LastMoveBadge,
   MatchReport,
   SketchButton,
   TurnIndicator,
@@ -34,6 +36,7 @@ const GomokuGame = () => {
   const [lastMove, setLastMove] = useState(null);
   const [winLine, setWinLine] = useState([]);
   const [winner, setWinner] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const joinRoomIdRef = useRef(null);
 
   const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
@@ -102,6 +105,9 @@ const GomokuGame = () => {
       setBoard(data.board || []);
       setCurrentTurn(data.currentTurn);
       setLastMove(data.lastMove || null);
+      const actor = players[data.playerIndex]?.name || 'Player';
+      const sym = data.playerIndex === 0 ? 'X' : 'O';
+      setLastAction({ playerName: actor, action: `placed ${sym} at (${data.row + 1}, ${data.col + 1})` });
       playMove();
     },
     gom_gameOver: (data) => {
@@ -115,7 +121,7 @@ const GomokuGame = () => {
       if (data.winLine) {
         setWinLine(data.winLine.map((c) => `${c.row}-${c.col}`));
         playWin();
-        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        fireVictoryCelebration();
       }
     },
     gom_gameRestarted: () => {
@@ -239,6 +245,7 @@ const GomokuGame = () => {
           )}
 
           <TurnIndicator players={players} currentTurn={currentTurn} />
+          {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
 
           <div className="overflow-auto max-w-full p-2">
             <div
@@ -261,7 +268,9 @@ const GomokuGame = () => {
                       } ${isLast ? 'ring-2 ring-sky-400' : ''}`}
                     >
                       {symbol && (
-                        <span className={cell === 0 ? 'text-[#EC4899] font-bold' : 'text-[#8B5CF6] font-bold'}>
+                        <span
+                          className={`${cell === 0 ? 'text-[#EC4899]' : 'text-[#8B5CF6]'} font-bold ${isLast ? 'animate-move-pop' : ''}`}
+                        >
                           {symbol}
                         </span>
                       )}
