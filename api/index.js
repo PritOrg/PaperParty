@@ -11,6 +11,8 @@ const UTTTManager = require('./game-logic/uttt');
 const DabManager = require('./game-logic/dab');
 const SOSManager = require('./game-logic/sos');
 const Connect4Manager = require('./game-logic/connect4');
+const MemoryManager = require('./game-logic/memory');
+const GomokuManager = require('./game-logic/gomoku');
 
 const app = express();
 
@@ -68,8 +70,10 @@ const utttManager = new UTTTManager(io);
 const dabManager = new DabManager(io);
 const sosManager = new SOSManager(io);
 const connect4Manager = new Connect4Manager(io);
+const memoryManager = new MemoryManager(io);
+const gomokuManager = new GomokuManager(io);
 
-const VALID_GAME_PREFIXES = new Set(['bingo', 'ttt', 'uttt', 'dab', 'sos', 'c4']);
+const VALID_GAME_PREFIXES = new Set(['bingo', 'ttt', 'uttt', 'dab', 'sos', 'c4', 'mem', 'gom']);
 const reactionTimestamps = new Map();
 
 io.on('connection', (socket) => {
@@ -81,6 +85,8 @@ io.on('connection', (socket) => {
   dabManager.handleConnection(socket);
   sosManager.handleConnection(socket);
   connect4Manager.handleConnection(socket);
+  memoryManager.handleConnection(socket);
+  gomokuManager.handleConnection(socket);
 
   socket.on('game_reaction', (payload) => {
     if (!payload || typeof payload !== 'object') return;
@@ -123,13 +129,24 @@ app.get('/stats', (req, res) => {
     dab: { rooms: dabManager.rooms.size },
     sos: { rooms: sosManager.rooms.size },
     connect4: { rooms: connect4Manager.rooms.size },
+    memory: { rooms: memoryManager.rooms.size },
+    gomoku: { rooms: gomokuManager.rooms.size },
     connections: io.engine.clientsCount,
   });
 });
 
 app.post('/cleanup', (req, res) => {
   let cleaned = 0;
-  for (const manager of [bingoManager, tictactoeManager, utttManager, dabManager, sosManager, connect4Manager]) {
+  for (const manager of [
+    bingoManager,
+    tictactoeManager,
+    utttManager,
+    dabManager,
+    sosManager,
+    connect4Manager,
+    memoryManager,
+    gomokuManager,
+  ]) {
     for (const [id, room] of manager.rooms) {
       const allGone = room.players.every((p) => !p.connected);
       if (allGone) {
@@ -167,7 +184,16 @@ function shutdown(reason = 'shutdown', exitCode = 0) {
 
   logger.warn('SERVER', `Shutting down gracefully... (${reason})`);
 
-  for (const manager of [bingoManager, tictactoeManager, utttManager, dabManager, sosManager, connect4Manager]) {
+  for (const manager of [
+    bingoManager,
+    tictactoeManager,
+    utttManager,
+    dabManager,
+    sosManager,
+    connect4Manager,
+    memoryManager,
+    gomokuManager,
+  ]) {
     for (const [id] of manager.rooms) {
       io.to(id).emit('server_shutdown', { message: 'Server is shutting down' });
     }
@@ -219,5 +245,7 @@ module.exports = {
   dabManager,
   sosManager,
   connect4Manager,
+  memoryManager,
+  gomokuManager,
   shutdown,
 };

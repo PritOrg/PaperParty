@@ -7,6 +7,8 @@ import UTTTGame from './uttt/UTTTGame';
 import DabGame from './dab/DabGame';
 import SOSGame from './sos/SOSGame';
 import Connect4Game from './connect4/Connect4Game';
+import MemoryGame from './memory/MemoryGame';
+import GomokuGame from './gomoku/GomokuGame';
 import NotFound from './components/NotFound';
 
 function App() {
@@ -21,6 +23,8 @@ function App() {
           <Route path="/dab" element={<DabGame />} />
           <Route path="/sos" element={<SOSGame />} />
           <Route path="/connect4" element={<Connect4Game />} />
+          <Route path="/memory" element={<MemoryGame />} />
+          <Route path="/gomoku" element={<GomokuGame />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

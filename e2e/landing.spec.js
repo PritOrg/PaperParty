@@ -11,7 +11,16 @@ test.describe('PaperParty Landing & Navigation E2E', () => {
     await expect(page.getByRole('link', { name: /Pick a Game/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Surprise Me/i })).toBeVisible();
 
-    for (const game of ['Bingo', 'Tic Tac Toe', 'Ultimate Tic-Tac-Toe', 'Dots & Boxes', 'SOS', 'Connect 4']) {
+    for (const game of [
+      'Bingo',
+      'Tic Tac Toe',
+      'Ultimate Tic-Tac-Toe',
+      'Dots & Boxes',
+      'SOS',
+      'Connect 4',
+      'Memory Match',
+      'Gomoku',
+    ]) {
       await expect(page.getByRole('button', { name: `Play ${game}` })).toBeVisible();
     }
 

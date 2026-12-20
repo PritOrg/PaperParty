@@ -98,6 +98,28 @@ const Connect4Icon = () => (
   </svg>
 );
 
+const MemoryIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+    <rect x="6" y="6" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+    <rect x="26" y="6" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 2" />
+    <rect x="6" y="26" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 2" />
+    <rect x="26" y="26" width="16" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+    <circle cx="14" cy="14" r="3" fill="currentColor" />
+    <circle cx="34" cy="34" r="3" fill="currentColor" />
+  </svg>
+);
+
+const GomokuIcon = () => (
+  <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+    <line x1="8" y1="24" x2="40" y2="24" stroke="currentColor" strokeWidth="2" strokeDasharray="3 2" />
+    <line x1="24" y1="8" x2="24" y2="40" stroke="currentColor" strokeWidth="2" strokeDasharray="3 2" />
+    <circle cx="14" cy="14" r="3.5" fill="#EC4899" />
+    <circle cx="24" cy="24" r="3.5" fill="#EC4899" />
+    <circle cx="34" cy="34" r="3.5" fill="#EC4899" />
+    <circle cx="34" cy="14" r="3.5" fill="none" stroke="#8B5CF6" strokeWidth="2" />
+  </svg>
+);
+
 const GAMES = [
   {
     title: 'Bingo',
@@ -147,6 +169,23 @@ const GAMES = [
     icon: Connect4Icon,
     accent: 'text-yellow-600',
     path: '/connect4',
+    playersLabel: '2 + spectators',
+  },
+  {
+    title: 'Memory Match',
+    description: 'Flip cards, find matching pairs, and chain bonus turns with friends!',
+    icon: MemoryIcon,
+    accent: 'text-purple-600',
+    path: '/memory',
+    playersLabel: '2–4 + spectators',
+    badge: 'NEW',
+  },
+  {
+    title: 'Gomoku',
+    description: 'Classic 5-in-a-Row strategy on ruled paper. Claim 5 in any direction to win!',
+    icon: GomokuIcon,
+    accent: 'text-indigo-600',
+    path: '/gomoku',
     playersLabel: '2 + spectators',
     badge: 'NEW',
   },
@@ -321,7 +360,7 @@ const PaperPartyLanding = () => {
           <div className="grid grid-cols-3 gap-3 pt-3 max-w-lg mx-auto lg:mx-0 text-left">
             <div className="sketch-border p-3 rounded-2xl">
               <p className="hand-drawn text-sm text-[#EC4899]">1. Pick</p>
-              <p className="paper-font text-xs text-ink/70">Choose from 6 classic games</p>
+              <p className="paper-font text-xs text-ink/70">Choose from 8 classic games</p>
             </div>
             <div className="sketch-border p-3 rounded-2xl">
               <p className="hand-drawn text-sm text-[#8B5CF6]">2. Share</p>
@@ -354,7 +393,7 @@ const PaperPartyLanding = () => {
               ))}
             </div>
             <p className="text-center paper-font text-xs text-ink/60 mt-3">
-              6 games • Instant rooms • Reconnect safe
+              8 games • Instant rooms • Reconnect safe
             </p>
           </div>
         </div>
