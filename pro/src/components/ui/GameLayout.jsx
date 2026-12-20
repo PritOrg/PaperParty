@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
@@ -9,10 +9,10 @@ import SoundToggle from './SoundToggle';
 
 const GameLayout = ({ players = [], children }) => {
   const navigate = useNavigate();
-  const { socket, roomId, clearRoomId, gamePrefix } = useGameContext();
+  const { socket, roomId, clearRoomId, gamePrefix, reconnectionState } = useGameContext();
   const [copiedLabel, setCopiedLabel] = useState('');
 
-  const handleLeave = async () => {
+  const handleLeave = useCallback(async () => {
     const result = await Swal.fire({
       title: 'Leave Game?',
       text: 'Your progress will be lost.',
@@ -28,7 +28,17 @@ const GameLayout = ({ players = [], children }) => {
     }
     clearRoomId(roomId);
     navigate('/');
-  };
+  }, [gamePrefix, roomId, socket, clearRoomId, navigate]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !document.querySelector('.swal2-container')) {
+        handleLeave();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleLeave]);
 
   const handleCopyRoomId = async () => {
     try {
@@ -67,7 +77,9 @@ const GameLayout = ({ players = [], children }) => {
           >
             {roomId}
           </button>
-          {copiedLabel && <span className="text-xs text-ink/70 mt-0.5">{copiedLabel}</span>}
+          <span role="status" aria-live="polite" className="text-xs text-ink/70 mt-0.5 min-h-[1rem]">
+            {copiedLabel}
+          </span>
         </div>
 
         <div className="flex gap-2">
@@ -82,6 +94,22 @@ const GameLayout = ({ players = [], children }) => {
           ))}
         </div>
       </nav>
+
+      {reconnectionState === 'disconnected' && roomId && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-2 text-center text-sm font-handwriting flex items-center justify-center gap-3"
+        >
+          <span>Connection lost — reconnecting…</span>
+          <button
+            onClick={() => navigate('/')}
+            className="underline font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded px-1"
+          >
+            Return Home
+          </button>
+        </div>
+      )}
 
       {/* Canvas Zone — centered, no content hidden behind fixed bars */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">{children}</main>

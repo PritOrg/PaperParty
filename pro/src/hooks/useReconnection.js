@@ -1,16 +1,27 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) => {
   const attemptedRef = useRef(false);
   const reconnectAttemptsRef = useRef(0);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
 
   const clearReconnect = useCallback(() => {
     sessionStorage.removeItem(`${gamePrefix}_reconnect`);
+    attemptedRef.current = false;
+    setIsReconnecting(false);
+    setReconnectAttempt(0);
   }, [gamePrefix]);
+
+  const cancelReconnect = useCallback(() => {
+    clearReconnect();
+  }, [clearReconnect]);
 
   const handleReconnectFailure = useCallback(
     (reason, roomId) => {
       reconnectAttemptsRef.current++;
+      setReconnectAttempt(reconnectAttemptsRef.current);
+      setIsReconnecting(false);
       if (onReconnectFailure) {
         onReconnectFailure(reason, roomId);
       }
@@ -19,6 +30,7 @@ const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) 
   );
 
   useEffect(() => {
+    attemptedRef.current = false;
     if (!socket) return;
 
     const key = `${gamePrefix}_reconnect`;
@@ -32,6 +44,8 @@ const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) 
           clearReconnect();
           return;
         }
+        setIsReconnecting(true);
+        setReconnectAttempt(reconnectAttemptsRef.current + 1);
         socket.emit(`${gamePrefix}_reconnect`, {
           roomId: parsed.roomId,
           playerId: parsed.playerId,
@@ -47,6 +61,8 @@ const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) 
 
     const handleRoomInfo = (room) => {
       reconnectAttemptsRef.current = 0;
+      setIsReconnecting(false);
+      setReconnectAttempt(0);
       if (socket.id && room.players) {
         const myPlayer = room.players.find((p) => p.id === socket.id) || room.players[room.currentTurn];
         if (myPlayer && onRestore) {
@@ -73,7 +89,7 @@ const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) 
     };
   }, [socket, gamePrefix, onRestore, clearReconnect, handleReconnectFailure]);
 
-  return { clearReconnect };
+  return { clearReconnect, cancelReconnect, isReconnecting, reconnectAttempt };
 };
 
 export default useReconnection;

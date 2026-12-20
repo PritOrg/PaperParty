@@ -117,4 +117,9 @@ describe('GameLayout', () => {
     await act(async () => fireEvent.click(muteBtn));
     expect(baseContextValue.toggleMute).toHaveBeenCalled();
   });
+
+  it('shows reconnecting banner when reconnectionState is disconnected', () => {
+    renderLayout({ reconnectionState: 'disconnected' });
+    expect(screen.getByText(/Connection lost — reconnecting/i)).toBeInTheDocument();
+  });
 });

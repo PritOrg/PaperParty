@@ -10,9 +10,12 @@ import { sketchPopupClass, AvatarSelector } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
+import useSound from 'use-sound';
+import { ArrowLeft } from 'lucide-react';
 
 const SOSGame = () => {
-  const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile } = useGameContext();
+  const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } =
+    useGameContext();
   const navigate = useNavigate();
   const [gameState, setGameState] = useState('lobby');
   const [players, setPlayers] = useState([]);
@@ -25,6 +28,9 @@ const SOSGame = () => {
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const joinRoomIdRef = useRef('');
   const roomLoadedRef = useRef(false);
+
+  const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;
@@ -85,6 +91,7 @@ const SOSGame = () => {
       },
       sos_moveMade: (data) => {
         setBoard(data.board || []);
+        playMove();
         if (data.patterns && data.patterns.length > 0) {
           const cells = data.patterns.flatMap((p) => p.cells.map((c) => `${c.row}-${c.col}`));
           setFlashCells(cells);
@@ -93,6 +100,7 @@ const SOSGame = () => {
       },
       sos_gameOver: () => {
         setGameState('ended');
+        playWin();
       },
       sos_gamePaused: () => {
         setGameState('paused');
@@ -230,7 +238,7 @@ const SOSGame = () => {
           </div>
           <div
             className="grid gap-1 p-4 sketch-card"
-            style={{ gridTemplateColumns: `repeat(${size}, minmax(32px, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${size}, minmax(44px, 1fr))` }}
           >
             {board.map((row, r) =>
               row.map((cell, c) => {
@@ -240,7 +248,8 @@ const SOSGame = () => {
                     key={`${r}-${c}`}
                     onClick={() => handleCellClick(r, c)}
                     disabled={myPlayerIndex !== currentTurn}
-                    className={`w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center text-2xl font-sketch border-2 border-ink/20 hover:bg-paper-dark rounded sketch-transition ${
+                    aria-label={`Row ${r + 1}, Column ${c + 1}${cell ? `, ${cell.value}` : ', empty'}`}
+                    className={`min-w-[44px] min-h-[44px] sm:w-12 sm:h-12 flex items-center justify-center text-2xl font-sketch border-2 border-ink/20 hover:bg-paper-dark rounded sketch-transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                       isFlashing ? 'bg-yellow-200' : ''
                     }`}
                   >
@@ -279,7 +288,16 @@ const SOSGame = () => {
   return (
     <div className="min-h-screen bg-paper flex items-center justify-center p-4">
       <div className="sketch-card p-8 max-w-sm w-full space-y-6">
-        <h2 className="text-2xl font-sketch text-center text-ink">SOS</h2>
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => navigate('/')}
+            aria-label="Back to games"
+            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <h2 className="text-2xl font-sketch text-center text-ink flex-1 pr-9">SOS</h2>
+        </div>
 
         <div>
           <label className="paper-font text-sm text-ink/60">Your Name</label>

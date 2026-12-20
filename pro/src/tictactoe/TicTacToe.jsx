@@ -12,6 +12,7 @@ import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 
@@ -216,9 +217,11 @@ const TicTacToe = () => {
               key={i}
               onClick={() => handleCellClick(i)}
               disabled={gameState !== 'playing' || currentTurn !== socket?.id || cell}
+              aria-label={`Row ${Math.floor(i / 3) + 1}, Column ${(i % 3) + 1}${cell ? `, marked ${cell}` : ', empty'}`}
               className={`
-                aspect-square text-3xl sm:text-5xl md:text-6xl font-bold
-                transition-all duration-200
+                aspect-square min-w-[44px] min-h-[44px] text-3xl sm:text-5xl md:text-6xl font-bold
+                transition-transform duration-150 active:scale-95
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink
                 ${cell ? 'cursor-default' : 'cursor-pointer hover:bg-gray-100'}
                 ${cell === 'X' ? 'text-blue-600' : cell === 'O' ? 'text-red-600' : 'text-transparent'}
                 ${winningCells.includes(i) ? 'bg-yellow-300/50 ring-2 ring-yellow-500' : ''}
@@ -237,7 +240,16 @@ const TicTacToe = () => {
   if (!roomId) {
     return (
       <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-4">
-        <h1 className="text-3xl sm:text-5xl font-sketch mb-6 text-ink">Tic Tac Toe</h1>
+        <div className="flex items-center gap-3 mb-6">
+          <button
+            onClick={() => navigate('/')}
+            aria-label="Back to games"
+            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <h1 className="text-3xl sm:text-5xl font-sketch text-ink">Tic Tac Toe</h1>
+        </div>
         <SketchCard className="p-6 max-w-md w-full mb-4">
           <input
             type="text"

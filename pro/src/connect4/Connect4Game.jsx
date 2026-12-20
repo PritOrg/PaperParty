@@ -11,6 +11,7 @@ import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
 import useSound from 'use-sound';
+import { ArrowDown, ArrowLeft } from 'lucide-react';
 
 const Connect4Game = () => {
   const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } = useGameContext();
@@ -22,6 +23,7 @@ const Connect4Game = () => {
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const [hoverCol, setHoverCol] = useState(null);
   const [winLine, setWinLine] = useState(null);
+  const [winner, setWinner] = useState(null);
   const [lastMove, setLastMove] = useState(null);
   const [board, setBoard] = useState([]);
   const joinRoomIdRef = useRef(null);
@@ -92,6 +94,7 @@ const Connect4Game = () => {
       },
       c4_gameOver: (data) => {
         setGameState('ended');
+        setWinner(data.winner || null);
         if (data.winLine) {
           setWinLine(data.winLine.map((c) => `${c.row}-${c.col}`));
           playWin();
@@ -103,6 +106,7 @@ const Connect4Game = () => {
       c4_gameRestarted: () => {
         setGameState('waiting');
         setWinLine(null);
+        setWinner(null);
       },
       c4_alert: ({ icon, title, text }) => {
         Swal.fire({ icon, title, text });
@@ -190,10 +194,16 @@ const Connect4Game = () => {
   if (gameState === 'ended') {
     const scores = players.map((p, idx) => ({
       name: p.name || `Player ${idx + 1}`,
-      score: 0,
+      score: winner && p.id === winner.id ? 1 : 0,
     }));
     return (
-      <MatchReport winner={null} isWinner={false} scores={scores} onRematch={handleRestart} onNewRoom={handleLeave} />
+      <MatchReport
+        winner={winner}
+        isWinner={Boolean(winner && winner.id === socket?.id)}
+        scores={scores}
+        onRematch={handleRestart}
+        onNewRoom={handleLeave}
+      />
     );
   }
 
@@ -260,7 +270,8 @@ const Connect4Game = () => {
                 key={col}
                 onClick={() => canPlay && handleColumnClick(col)}
                 disabled={!canPlay}
-                className="py-2 text-2xl font-sketch hover:bg-paper-dark rounded sketch-transition relative"
+                aria-label={`Drop disc in column ${col + 1}`}
+                className="min-w-[44px] min-h-[44px] py-2 flex items-center justify-center font-sketch hover:bg-paper-dark rounded sketch-transition relative active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 onMouseEnter={() => canPlay && setHoverCol(col)}
               >
                 {hoverCol === col && (
@@ -270,7 +281,7 @@ const Connect4Game = () => {
                     } rounded-full`}
                   />
                 )}
-                ⬇️
+                <ArrowDown size={18} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -290,7 +301,16 @@ const Connect4Game = () => {
   return (
     <div className="min-h-screen bg-paper flex items-center justify-center p-4">
       <div className="sketch-card p-8 max-w-sm w-full space-y-6">
-        <h2 className="text-2xl font-sketch text-center text-ink">Connect 4</h2>
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => navigate('/')}
+            aria-label="Back to games"
+            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <h2 className="text-2xl font-sketch text-center text-ink flex-1 pr-9">Connect 4</h2>
+        </div>
 
         <div>
           <label className="paper-font text-sm text-ink/60">Your Name</label>

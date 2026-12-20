@@ -80,10 +80,17 @@ const Bingo = () => {
         try {
           const savedBoard = localStorage.getItem(`bingo_board_${id}`);
           if (savedBoard) {
-            setNumbers(JSON.parse(savedBoard));
+            const parsedBoard = JSON.parse(savedBoard);
+            if (Array.isArray(parsedBoard) && parsedBoard.length === 25) {
+              setNumbers(parsedBoard);
+            } else {
+              localStorage.removeItem(`bingo_board_${id}`);
+              setNumbers(Array.from({ length: 25 }, (_, i) => i + 1));
+            }
           }
         } catch {
           localStorage.removeItem(`bingo_board_${id}`);
+          setNumbers(Array.from({ length: 25 }, (_, i) => i + 1));
         }
 
         if (strikedNumbers) {
@@ -252,15 +259,15 @@ const Bingo = () => {
 
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (gameState === 'playing' && currentTurn === socket?.id && turnTimer > 0) {
+    if (gameState === 'playing' && currentTurn === socket?.id) {
       timerRef.current = setInterval(() => {
-        setTurnTimer((prev) => prev - 1);
+        setTurnTimer((prev) => (prev > 0 ? prev - 1 : 0));
       }, 1000);
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [gameState, currentTurn, socket?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [gameState, currentTurn, socket?.id]);
 
   const handleCellClick = useCallback(
     (number) => {

@@ -38,7 +38,6 @@ const UTTTGame = () => {
   const [activeGrid, setActiveGrid] = useState(null);
   const [scores, setScores] = useState({ X: 0, O: 0 });
   const [lastMove, setLastMove] = useState(null);
-  const setMySymbol = useState(null)[1];
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const navigate = useNavigate();
 
@@ -91,7 +90,6 @@ const UTTTGame = () => {
       if (room.lastMove) setLastMove(room.lastMove);
       const playerIndex = room.players.findIndex((p) => p.id === room.currentTurn);
       if (playerIndex !== -1) {
-        setMySymbol(playerIndex === 0 ? 'X' : 'O');
         setMyPlayerIndex(playerIndex);
       }
     },
@@ -115,7 +113,6 @@ const UTTTGame = () => {
 
         const playerIndex = room.players.findIndex((p) => p.id === socket.id);
         if (playerIndex !== -1) {
-          setMySymbol(playerIndex === 0 ? 'X' : 'O');
           setMyPlayerIndex(playerIndex);
           sessionStorage.setItem(
             'uttt_reconnect',

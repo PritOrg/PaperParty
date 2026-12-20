@@ -522,7 +522,9 @@ const DabGame = () => {
                       <p className="font-handwriting text-gray-600">
                         Waiting for <span className="font-bold text-ink">{players[currentTurn]?.name}</span>...
                       </p>
-                      {lastMove && players.length > 1 && myPlayerIndex === (currentTurn + 1) % players.length && (
+                      {lastMove &&
+                        players.length > 1 &&
+                        myPlayerIndex === (currentTurn - 1 + players.length) % players.length && (
                         <SketchButton onClick={handleUndoRequest} className="mt-2 text-sm">
                           <Undo2 className="inline" size={14} /> Request Undo
                         </SketchButton>
