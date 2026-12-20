@@ -630,17 +630,25 @@ const DabGame = () => {
                                     lastMove && lastMove.lineType === 'h' && lastMove.r === r && lastMove.c === c;
                                   return (
                                     <g key={`h-${r}-${c}`}>
+                                      {owner !== null && isLastMoveLine && (
+                                        <path
+                                          d={addWobble(c * spacing, r * spacing, (c + 1) * spacing, r * spacing, seed)}
+                                          stroke="#F59E0B"
+                                          strokeWidth={lineWidth + 6}
+                                          fill="none"
+                                          strokeLinecap="round"
+                                          opacity="0.55"
+                                          vectorEffect="non-scaling-stroke"
+                                        />
+                                      )}
                                       {owner !== null && (
                                         <path
                                           d={addWobble(c * spacing, r * spacing, (c + 1) * spacing, r * spacing, seed)}
                                           stroke={PLAYER_COLORS[owner]}
-                                          strokeWidth={lineWidth}
+                                          strokeWidth={isLastMoveLine ? lineWidth + 1.5 : lineWidth}
                                           fill="none"
                                           strokeLinecap="round"
                                           vectorEffect="non-scaling-stroke"
-                                          style={{
-                                            filter: isLastMoveLine ? 'drop-shadow(0 0 4px #38bdf8)' : undefined,
-                                          }}
                                         />
                                       )}
                                       <line
@@ -669,17 +677,25 @@ const DabGame = () => {
                                     lastMove && lastMove.lineType === 'v' && lastMove.r === r && lastMove.c === c;
                                   return (
                                     <g key={`v-${r}-${c}`}>
+                                      {owner !== null && isLastMoveLine && (
+                                        <path
+                                          d={addWobble(c * spacing, r * spacing, c * spacing, (r + 1) * spacing, seed)}
+                                          stroke="#F59E0B"
+                                          strokeWidth={lineWidth + 6}
+                                          fill="none"
+                                          strokeLinecap="round"
+                                          opacity="0.55"
+                                          vectorEffect="non-scaling-stroke"
+                                        />
+                                      )}
                                       {owner !== null && (
                                         <path
                                           d={addWobble(c * spacing, r * spacing, c * spacing, (r + 1) * spacing, seed)}
                                           stroke={PLAYER_COLORS[owner]}
-                                          strokeWidth={lineWidth}
+                                          strokeWidth={isLastMoveLine ? lineWidth + 1.5 : lineWidth}
                                           fill="none"
                                           strokeLinecap="round"
                                           vectorEffect="non-scaling-stroke"
-                                          style={{
-                                            filter: isLastMoveLine ? 'drop-shadow(0 0 4px #38bdf8)' : undefined,
-                                          }}
                                         />
                                       )}
                                       <line

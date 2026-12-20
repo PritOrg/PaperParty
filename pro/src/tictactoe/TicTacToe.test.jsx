@@ -80,7 +80,7 @@ describe('TicTacToe', () => {
       expect(screen.getByText('Your turn!')).toBeTruthy();
     });
 
-    it('shows player initials in nav', async () => {
+    it('shows player names and avatars in nav', async () => {
       render(<TicTacToe />, { wrapper: Wrapper });
 
       const cb = findEventCb('ttt_roomInfo');
@@ -88,8 +88,8 @@ describe('TicTacToe', () => {
         cb(playingRoomInfo);
       });
 
-      expect(screen.getByText('Al')).toBeTruthy();
-      expect(screen.getByText('Bo')).toBeTruthy();
+      expect(screen.getByText('Alice')).toBeTruthy();
+      expect(screen.getByText('Bob')).toBeTruthy();
     });
 
     it('shows Rematch button when game ends with win', async () => {

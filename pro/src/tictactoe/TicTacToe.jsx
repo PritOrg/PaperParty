@@ -242,7 +242,7 @@ const TicTacToe = () => {
                 ${cell ? 'cursor-default' : 'cursor-pointer hover:bg-gray-100'}
                 ${cell === 'X' ? 'text-blue-600' : cell === 'O' ? 'text-red-600' : 'text-transparent'}
                 ${winningCells.includes(i) ? 'bg-yellow-300/50 ring-2 ring-yellow-500' : ''}
-                ${isLastMoveCell ? 'ring-2 ring-sky-400 ring-offset-2' : ''}
+                ${isLastMoveCell ? 'bg-amber-100/80 ring-4 ring-[#F59E0B] ring-offset-2 animate-move-pop' : ''}
                 font-sketch
               `}
             >

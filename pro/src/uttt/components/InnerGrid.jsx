@@ -37,7 +37,7 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
               ? 'cursor-not-allowed'
               : 'hover:bg-blue-100/40 cursor-pointer active:scale-95 hover:scale-105'
           }
-          ${isLastMove ? 'bg-yellow-200/70 ring-2 ring-yellow-400 animate-pulse' : ''}
+          ${isLastMove ? 'bg-amber-200/80 ring-2 ring-[#F59E0B] animate-move-pop' : ''}
           ${value === 'X' ? 'text-[#1a1a2e]' : value === 'O' ? 'text-[#c73e1d]' : 'text-transparent'}
         `}
         style={{

@@ -82,8 +82,8 @@ describe('GameLayout', () => {
         </BrowserRouter>
       </ThemeProvider>,
     );
-    expect(screen.getByText('Al')).toBeInTheDocument();
-    expect(screen.getByText('Bo')).toBeInTheDocument();
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+    expect(screen.getByText('Bob')).toBeInTheDocument();
   });
 
   it('back button triggers leave confirmation', async () => {

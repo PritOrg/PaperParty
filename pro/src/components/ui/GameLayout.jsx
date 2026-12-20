@@ -6,6 +6,7 @@ import { sketchPopupClass } from './SketchPopup';
 import { useGameContext } from '../../context/GameContext';
 import ThemeToggle from './ThemeToggle';
 import SoundToggle from './SoundToggle';
+import { PlayerAvatar } from './AvatarSelector';
 
 const GameLayout = ({ players = [], children }) => {
   const navigate = useNavigate();
@@ -88,14 +89,17 @@ const GameLayout = ({ players = [], children }) => {
           </span>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {players.map((p) => (
             <span
               key={p.id}
               aria-label={`Player ${p.name}`}
-              className="w-10 h-10 rounded-full bg-ink text-paper flex items-center justify-center text-xs font-sketch border-2 border-ink shadow-[2px_2px_0px_rgba(0,0,0,0.1)]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper border-2 border-ink/80 shadow-[2px_2px_0px_rgba(0,0,0,0.1)]"
             >
-              {p.name.slice(0, 2)}
+              <PlayerAvatar avatarIcon={p.avatarIcon || 'cat'} color={p.color || '#2a2a3e'} size={18} />
+              <span className="font-handwriting text-xs sm:text-sm text-ink max-w-[72px] sm:max-w-[110px] truncate">
+                {p.name}
+              </span>
             </span>
           ))}
         </div>

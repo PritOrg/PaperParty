@@ -119,8 +119,8 @@ describe('DabGame', () => {
         cb(makePlayingRoomInfo());
       });
 
-      expect(screen.getByText(/Alice/)).toBeTruthy();
-      expect(screen.getByText(/Bob/)).toBeTruthy();
+      expect(screen.getAllByText(/Alice/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Bob/).length).toBeGreaterThan(0);
     });
 
     it('shows "Your Turn!" when it is my turn', async () => {

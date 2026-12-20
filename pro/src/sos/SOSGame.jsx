@@ -8,7 +8,7 @@ import SketchButton from '../components/ui/SketchButton';
 import TurnIndicator from '../components/ui/TurnIndicator';
 import LastMoveBadge from '../components/ui/LastMoveBadge';
 import { fireMiniCelebration, fireVictoryCelebration } from '../utils/celebrations';
-import { sketchPopupClass, AvatarSelector, PreGameHero } from '../components/ui';
+import { sketchPopupClass, AvatarSelector, PreGameHero, AvatarReactionBar } from '../components/ui';
 import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 import Swal from 'sweetalert2';
@@ -27,6 +27,7 @@ const SOSGame = () => {
   const [desiredSize, setDesiredSize] = useState(6);
   const [board, setBoard] = useState([]);
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
+  const [lastMove, setLastMove] = useState(null);
   const [lastAction, setLastAction] = useState(null);
   const joinRoomIdRef = useRef('');
   const roomLoadedRef = useRef(false);
@@ -94,6 +95,7 @@ const SOSGame = () => {
       sos_moveMade: (data) => {
         setBoard(data.board || []);
         playMove();
+        setLastMove({ row: data.row, col: data.col });
         const actor = players[data.playerIndex]?.name || 'Player';
         setLastAction({
           playerName: actor,
@@ -253,6 +255,7 @@ const SOSGame = () => {
             {board.map((row, r) =>
               row.map((cell, c) => {
                 const isFlashing = flashCells.includes(`${r}-${c}`);
+                const isLast = lastMove && lastMove.row === r && lastMove.col === c;
                 return (
                   <button
                     key={`${r}-${c}`}
@@ -261,7 +264,7 @@ const SOSGame = () => {
                     aria-label={`Row ${r + 1}, Column ${c + 1}${cell ? `, ${cell.value}` : ', empty'}`}
                     className={`min-w-[44px] min-h-[44px] sm:w-12 sm:h-12 flex items-center justify-center text-2xl font-sketch border-2 border-ink/20 hover:bg-paper-dark rounded sketch-transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
                       isFlashing ? 'bg-yellow-200' : ''
-                    }`}
+                    } ${isLast ? 'ring-2 ring-[#F59E0B] bg-amber-100/70 animate-move-pop' : ''}`}
                   >
                     {cell && <span className={cell.player === 0 ? 'text-red-600' : 'text-blue-600'}>{cell.value}</span>}
                   </button>
@@ -291,6 +294,10 @@ const SOSGame = () => {
             Leave Room
           </SketchButton>
         </div>
+
+        {gameState === 'playing' && (
+          <AvatarReactionBar socket={socket} roomId={roomId} gamePrefix="sos" players={players} />
+        )}
       </GameLayout>
     );
   }
