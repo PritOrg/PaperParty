@@ -7,6 +7,29 @@ class BaseManager {
     this.rooms = new Map();
     this.timers = new Map();
     this.socketRooms = new Map();
+    this.rateLimits = new Map();
+  }
+
+  /**
+   * Checks whether a socket has exceeded the allowed event rate within a sliding window.
+   * @param {object} socket - Socket.IO socket instance.
+   * @param {string} eventName - Event name being rate-limited.
+   * @param {number} [maxEvents=30] - Maximum allowed events per window.
+   * @param {number} [windowMs=5000] - Sliding window duration in milliseconds.
+   * @returns {boolean} True if allowed, false if rate-limited.
+   */
+  checkSocketRateLimit(socket, eventName, maxEvents = 30, windowMs = 5000) {
+    if (!socket?.id) return true;
+    const key = `${socket.id}:${eventName}`;
+    const now = Date.now();
+    const timestamps = (this.rateLimits.get(key) || []).filter((t) => now - t < windowMs);
+    if (timestamps.length >= maxEvents) {
+      this.rateLimits.set(key, timestamps);
+      return false;
+    }
+    timestamps.push(now);
+    this.rateLimits.set(key, timestamps);
+    return true;
   }
 
   onSocketError(socket, error, context) {
@@ -72,6 +95,16 @@ class BaseManager {
 
   onSocketEvent(socket, eventName, handler) {
     socket.on(eventName, (...args) => {
+      if (eventName !== 'disconnect' && !this.checkSocketRateLimit(socket, eventName)) {
+        if (this.gamePrefix) {
+          socket.emit(`${this.gamePrefix}_alert`, {
+            icon: 'warning',
+            title: 'Slow Down',
+            text: 'Too many requests. Please wait a moment.',
+          });
+        }
+        return;
+      }
       Promise.resolve()
         .then(() => handler(...args))
         .catch((error) => {
@@ -109,6 +142,11 @@ class BaseManager {
     if (rooms) {
       rooms.delete(roomId);
       if (rooms.size === 0) this.socketRooms.delete(socketId);
+    }
+    for (const key of this.rateLimits.keys()) {
+      if (key.startsWith(`${socketId}:`)) {
+        this.rateLimits.delete(key);
+      }
     }
   }
 

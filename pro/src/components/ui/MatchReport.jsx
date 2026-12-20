@@ -1,8 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trophy, Frown, Award, Users } from 'lucide-react';
 import SketchButton from './SketchButton';
 import SketchCard from './SketchCard';
 
+/**
+ * MatchReport — end-of-match results card.
+ *
+ * - 60fps-safe: animate-in uses opacity + transform only (no layout properties).
+ * - Accessible: result announced via aria-live; buttons have labels; touch targets enforced.
+ */
 const normalizeScores = (scores, players = []) => {
   if (!scores) return [];
   if (Array.isArray(scores)) {
@@ -22,6 +28,11 @@ const normalizeScores = (scores, players = []) => {
 
 const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoom, players = [] }) => {
   const scoreList = normalizeScores(scores, players);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const getScoreDisplay = () => {
     if (!scoreList.length) return null;
@@ -34,7 +45,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
             <span className="paper-font text-sm text-ink/70">{p1.name}</span>
             <span className={`font-sketch text-3xl ${p1.score > p2.score ? 'text-yellow-600' : ''}`}>{p1.score}</span>
           </div>
-          <Award size={24} className="text-ink/50" />
+          <Award size={24} className="text-ink/50" aria-hidden="true" />
           <div className="flex flex-col items-center">
             <span className="paper-font text-sm text-ink/70">{p2.name}</span>
             <span className={`font-sketch text-3xl ${p2.score > p1.score ? 'text-yellow-600' : ''}`}>{p2.score}</span>
@@ -46,7 +57,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
     return (
       <div className="space-y-3 mb-4">
         <div className="flex items-center justify-center gap-2 text-ink/70 mb-1">
-          <Users size={18} />
+          <Users size={18} aria-hidden="true" />
           <span className="paper-font text-sm">Standings</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 justify-items-center">
@@ -56,9 +67,9 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
             return (
               <div
                 key={`${entry.name}-${idx}`}
-                className={`flex flex-col items-center p-2 rounded-lg border-2 ${
-                  isTop ? 'border-yellow-400/70 bg-yellow-50/60' : 'border-gray-200/70 bg-white/60'
-                }`}
+                className={`flex flex-col items-center p-3 rounded-2xl border-4 border-ink ${
+                  isTop ? 'border-[#F59E0B]/70 bg-[#F59E0B]/10' : 'border-ink/20 bg-white/60'
+                } shadow-[2px_2px_0px_rgba(0,0,0,0.1)]`}
               >
                 <span className="paper-font text-xs text-ink/70 truncate max-w-[7rem]">{entry.name}</span>
                 <span className={`font-sketch text-3xl ${isTop ? 'text-yellow-700' : ''}`}>{entry.score}</span>
@@ -78,7 +89,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
         return (
           <>
             <div className="flex justify-center mb-2">
-              <Frown size={40} className="text-gray-400" />
+              <Frown size={40} className="text-gray-400" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-sketch mb-1 text-ink">It&apos;s a Tie!</h2>
             <p className="paper-font text-sm text-ink/70">{winners.map((w) => w.name).join(' & ')}</p>
@@ -95,7 +106,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
         return (
           <>
             <div className="flex justify-center mb-2">
-              <Trophy size={40} className="text-yellow-500" />
+              <Trophy size={40} className="text-yellow-500" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-sketch mb-1 text-ink">{displayName} Wins!</h2>
           </>
@@ -107,7 +118,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
       return (
         <>
           <div className="flex justify-center mb-2">
-            <Frown size={40} className="text-gray-400" />
+            <Frown size={40} className="text-gray-400" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-sketch mb-1 text-ink">It&apos;s a Tie!</h2>
         </>
@@ -118,7 +129,7 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
       return (
         <>
           <div className="flex justify-center mb-2">
-            <Trophy size={40} className="text-yellow-500" />
+            <Trophy size={40} className="text-yellow-500" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-sketch mb-1 text-ink">You Win!</h2>
         </>
@@ -128,15 +139,32 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
     return (
       <>
         <div className="flex justify-center mb-2">
-          <Trophy size={40} className="text-yellow-500" />
+          <Trophy size={40} className="text-yellow-500" aria-hidden="true" />
         </div>
         <h2 className="text-2xl font-sketch mb-1 text-ink">{winner} Wins!</h2>
       </>
     );
   };
 
+  const resultText = winner ? `${winner} Wins!` : isWinner ? 'You Win!' : 'It\'s a Tie!';
+
   return (
-    <SketchCard className="p-6 max-w-sm w-full text-center">
+    <SketchCard
+      className={[
+        'p-6 max-w-sm w-full text-center text-ink',
+        mounted ? 'animate-in' : '',
+      ].join(' ')}
+      style={{ opacity: mounted ? 1 : 0, transform: mounted ? 'none' : 'scale(0.9)' }}
+      aria-live="polite"
+      aria-label={resultText}
+    >
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes match-report-in {
+          0% { opacity: 0; transform: scale(0.9); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-in { animation: match-report-in 0.4s cubic-bezier(0.2, 0, 0, 1) forwards both; }
+      `}} />
       {getScoreDisplay()}
       {getWinnerDisplay()}
       {(stats.moves || stats.time) && (

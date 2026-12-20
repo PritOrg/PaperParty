@@ -8,10 +8,11 @@ const ThemeToggle = () => {
   return (
     <button
       onClick={toggleTheme}
-      className="sketch-button p-2 rounded-full"
+      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
       title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+      className="sketch-button p-2 rounded-full min-w-[44px] min-h-[44px]"
     >
-      {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+      {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
     </button>
   );
 };

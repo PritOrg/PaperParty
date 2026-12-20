@@ -15,14 +15,10 @@ const Connect4Manager = require('./game-logic/connect4');
 const app = express();
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim())
-  : [
-      'http://localhost:5173',
-      'http://localhost:4000',
-      'http://10.0.15.194:5173',
-      'http://10.42.0.0:5173',
-      'http://10.42.0.1:5173',
-    ];
+  ? process.env.ALLOWED_ORIGINS.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : ['http://localhost:5173', 'http://localhost:4000'];
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -38,9 +34,12 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json());
 
+const rateLimitWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
+const rateLimitMax = Number(process.env.RATE_LIMIT_MAX) || 100;
+
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
+  windowMs: rateLimitWindowMs,
+  max: rateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
   message: { status: 429, error: 'Too many requests, please try again later.' },
@@ -70,6 +69,9 @@ const dabManager = new DabManager(io);
 const sosManager = new SOSManager(io);
 const connect4Manager = new Connect4Manager(io);
 
+const VALID_GAME_PREFIXES = new Set(['bingo', 'ttt', 'uttt', 'dab', 'sos', 'c4']);
+const reactionTimestamps = new Map();
+
 io.on('connection', (socket) => {
   logger.info('SERVER', `User connected: ${socket.id}`, { ip: socket.handshake.address });
 
@@ -80,11 +82,27 @@ io.on('connection', (socket) => {
   sosManager.handleConnection(socket);
   connect4Manager.handleConnection(socket);
 
-  socket.on('game_reaction', ({ roomId, reaction, gamePrefix }) => {
-    socket.to(roomId).emit(`${gamePrefix}_reaction`, { playerId: socket.id, reaction, timestamp: Date.now() });
+  socket.on('game_reaction', (payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    const { roomId, reaction, gamePrefix } = payload;
+    if (typeof roomId !== 'string' || !roomId.trim()) return;
+    if (typeof gamePrefix !== 'string' || !VALID_GAME_PREFIXES.has(gamePrefix)) return;
+    if (typeof reaction !== 'string' || reaction.length === 0 || reaction.length > 16) return;
+
+    const now = Date.now();
+    const last = reactionTimestamps.get(socket.id) || 0;
+    if (now - last < 250) return;
+    reactionTimestamps.set(socket.id, now);
+
+    socket.to(roomId.toUpperCase()).emit(`${gamePrefix}_reaction`, {
+      playerId: socket.id,
+      reaction,
+      timestamp: now,
+    });
   });
 
   socket.on('disconnect', (reason) => {
+    reactionTimestamps.delete(socket.id);
     logger.warn('SERVER', `User disconnected: ${socket.id}`, { reason });
   });
 });
@@ -115,6 +133,7 @@ app.post('/cleanup', (req, res) => {
     for (const [id, room] of manager.rooms) {
       const allGone = room.players.every((p) => !p.connected);
       if (allGone) {
+        manager.clearAllTimersForRoom(id);
         manager.rooms.delete(id);
         cleaned++;
       }

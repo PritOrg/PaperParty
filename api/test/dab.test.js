@@ -45,6 +45,16 @@ describe('Dots & Boxes (DAB) Game Logic', function () {
     return new Promise((resolve) => {
       player1.emit('dab_createRoom', { mode, customRows, customCols, customPlayers });
       player1.once('dab_roomInfo', (room) => {
+        const onRoomInfo = (updatedRoom) => {
+          if (updatedRoom.players.length === customPlayers && updatedRoom.gameState === 'waiting') {
+            player1.off('dab_roomInfo', onRoomInfo);
+            player1.emit('dab_startGame', { roomId: room.id });
+            player1.once('dab_gameStarted', () => {
+              resolve(room.id);
+            });
+          }
+        };
+        player1.on('dab_roomInfo', onRoomInfo);
         player2.emit('dab_joinRoom', { roomId: room.id, playerName: 'Bob' });
         if (customPlayers >= 3) {
           player3.emit('dab_joinRoom', { roomId: room.id, playerName: 'Charlie' });
@@ -52,12 +62,6 @@ describe('Dots & Boxes (DAB) Game Logic', function () {
         if (customPlayers >= 4) {
           player4.emit('dab_joinRoom', { roomId: room.id, playerName: 'Diana' });
         }
-        player2.once('dab_roomInfo', () => {
-          player1.emit('dab_startGame', { roomId: room.id });
-          player1.once('dab_gameStarted', () => {
-            resolve(room.id);
-          });
-        });
       });
     });
   }

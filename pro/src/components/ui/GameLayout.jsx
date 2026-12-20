@@ -34,37 +34,46 @@ const GameLayout = ({ players = [], children }) => {
       await navigator.clipboard.writeText(roomId);
       setCopiedLabel('Copied!');
       setTimeout(() => setCopiedLabel(''), 1500);
-    } catch {
+    } catch (error) {
       setCopiedLabel('Copy failed');
       setTimeout(() => setCopiedLabel(''), 1500);
+      console.warn('GameLayout: copy room id failed', error);
     }
   };
 
   return (
     <div className="min-h-screen bg-paper flex flex-col">
-      {/* Info Zone */}
-      <nav className="flex items-center justify-between px-4 py-2 border-b border-ink/10">
-        <div className="flex items-center gap-2">
-          <button onClick={handleLeave} aria-label="Back" className="sketch-button text-red-600 hover:bg-red-50">
+      {/* Info Zone — respects top safe area via p-4, border-b separation */}
+      <nav className="flex items-center justify-between px-4 py-3 border-b border-ink/10">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleLeave}
+            aria-label="Back to lobby"
+            className="sketch-button text-red-600 hover:bg-red-50"
+          >
             <ArrowLeft size={20} />
           </button>
           <ThemeToggle />
         </div>
 
-        <button
-          onClick={handleCopyRoomId}
-          className="font-sketch text-sm px-3 py-1 sketch-border rounded cursor-pointer hover:bg-ink/5"
-          title="Click to copy room ID"
-        >
-          {roomId}
-        </button>
-        {copiedLabel && <span className="text-xs text-ink/70 ml-1">{copiedLabel}</span>}
+        <div className="flex flex-col items-center gap-1">
+          <button
+            onClick={handleCopyRoomId}
+            aria-label="Copy room code"
+            className="font-sketch text-sm px-3 py-1.5 sketch-border rounded-3xl cursor-pointer hover:bg-ink/5 min-w-[48px] text-center"
+            title="Click to copy room ID"
+          >
+            {roomId}
+          </button>
+          {copiedLabel && <span className="text-xs text-ink/70 mt-0.5">{copiedLabel}</span>}
+        </div>
 
-        <div className="flex gap-1">
+        <div className="flex gap-2">
           {players.map((p) => (
             <span
               key={p.id}
-              className="w-8 h-8 rounded-full bg-ink text-paper flex items-center justify-center text-xs font-sketch"
+              aria-label={`Player ${p.name}`}
+              className="w-10 h-10 rounded-full bg-ink text-paper flex items-center justify-center text-xs font-sketch border-2 border-ink shadow-[2px_2px_0px_rgba(0,0,0,0.1)]"
             >
               {p.name.slice(0, 2)}
             </span>
@@ -72,8 +81,8 @@ const GameLayout = ({ players = [], children }) => {
         </div>
       </nav>
 
-      {/* Canvas Zone */}
-      <main className="flex-1 flex items-center justify-center p-4">{children}</main>
+      {/* Canvas Zone — centered, no content hidden behind fixed bars */}
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">{children}</main>
     </div>
   );
 };

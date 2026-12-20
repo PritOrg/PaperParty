@@ -5,18 +5,21 @@
 A monorepo with two packages (separate `package.json`, separate lockfiles):
 
 - **`api/`** — Node.js (Express + Socket.IO) server, CommonJS modules.
-  Entrypoint: `api/index.js` (exports `{ server, io, bingoManager, tictactoeManager, utttManager, dabManager }`).
+  Entrypoint: `api/index.js` (exports `{ server, io, bingoManager, tictactoeManager, utttManager, dabManager, sosManager, connect4Manager, shutdown }`).
   Game managers under `api/game-logic/`, each extends `BaseManager` (`api/game-logic/BaseManager.js`).
-  Tests: `api/test/*.test.js` using Mocha + Chai + socket.io-client. Port **4001** during tests.
+  Tests: `api/test/*.test.js` using Mocha + Chai + socket.io-client + supertest. Port **4001** during tests.
 - **`pro/`** — React 18 + Vite frontend, ES Modules.
-  Entrypoint: `pro/src/index.jsx`. Routing in `pro/src/App.jsx` (`/`, `/bingo`, `/tictactoe`, `/uttt`, `/dab`).
-  Socket connection managed in `pro/src/context/GameContext.jsx` (wraps app at root).
+  Entrypoint: `pro/src/index.jsx`. Routing in `pro/src/App.jsx` (`/`, `/bingo`, `/tictactoe`, `/uttt`, `/dab`, `/sos`, `/connect4`).
+  Socket/profile/room state in `pro/src/context/GameContext.jsx`; theme in `pro/src/context/ThemeContext.jsx`.
   Tests: Vitest + Testing Library. Config in `pro/vite.config.js` — `globals: true`, `jsdom`, `./src/test-setup.js`.
+- **`e2e/`** — Playwright browser tests (`*.spec.js`) with helpers in `e2e/helpers.js`.
+- **`load/`** — Artillery load test configs.
 
 **Quirky / stale leftovers:**
 
 - `prosrcdab/` — empty directory, ignore.
 - `.kilo/` — tool directory, in `.eslintignore`.
+- `test-results/`, `playwright-report/`, `dist/`, `node_modules/` — generated/vendor artifacts; do not hand-edit.
 
 ---
 
@@ -36,7 +39,7 @@ Pre-commit hook (`.husky/pre-commit`): `npx lint-staged` — runs eslint --fix +
 
 ### Server (`cd api`)
 
-```
+```bash
 npm start         # node index.js, binds 0.0.0.0:4000
 npm test          # mocha test/*.test.js
 npx mocha test/dab.test.js --grep "Room Creation"   # single describe block
@@ -47,14 +50,21 @@ Tests set `NODE_ENV=test` at the top of each file. Server auto-skips `server.lis
 
 ### Frontend (`cd pro`)
 
-```
+```bash
 npm run dev        # vite dev server (VITE_PORT or 5173)
 npm run build      # vite build → dist/
 npm test           # vitest (watch mode)
 npx vitest run                                        # single run, no watch
 npx vitest run src/context/GameContext.test.jsx        # single file
-npx vitest run ... --testNamePattern="provides and "   # single describe/it
 npx vitest run --reporter=verbose                     # detailed output
+```
+
+### E2E (`cd e2e`)
+
+```bash
+npm install
+npx playwright install --with-deps chromium
+npm test
 ```
 
 ---
@@ -67,6 +77,8 @@ On push to `main`/`fix/*`/`feat/*` and PRs to `main`:
 | -------- | ----------- | ----------------------------------------------------------------------------------------- |
 | API      | `api/`      | `npm ci` → `npx eslint --ext .js . --max-warnings 50` (from root) → `npm test`            |
 | Frontend | `pro/`      | `npm ci` → `npx eslint --ext .js,.jsx . --max-warnings 50` (from root) → `npx vitest run` |
+| E2E      | `e2e/`      | install API/pro/e2e deps → install Playwright Chromium → `npx playwright test`            |
+| Load     | `load/`     | load-test workflow job (Artillery)                                                        |
 
 ---
 
@@ -75,25 +87,27 @@ On push to `main`/`fix/*`/`feat/*` and PRs to `main`:
 ### Server (`api/`)
 
 - **CommonJS** — `require()` / `module.exports`. No `import`/`export`.
-- All game managers extend `BaseManager` (provides: `sanitizeRoomId`, `sanitizePlayerName`, `handleReconnection`, `handlePlayerLeave`, `registerEmptyTimer`, `clearTimer`).
+- All game managers extend `BaseManager` (provides: `sanitizeRoomId`, `sanitizePlayerName`, `validateReconnectPayload`, `handleReconnection`, `registerEmptyTimer`, `clearTimer`, `clearAllTimersForRoom`, socket-room tracking, safe event wrapper).
 - Room state stored in `Map` — `this.rooms = new Map()`.
-- Socket events use `<game>_` prefix: `bingo_*`, `ttt_*`, `uttt_*`, `dab_*`.
-  - All events registered in `handleConnection(socket)` — one listener per event.
+- Socket events use `<game>_` prefix: `bingo_*`, `ttt_*`, `uttt_*`, `dab_*`, `sos_*`, `c4_*`.
+  - Register events in `handleConnection(socket)`.
   - Broadcast room changes with `this.io.to(roomId).emit(...)`.
   - Alert client on error: `socket.emit('<game>_alert', { icon, title, text })`.
 - Early-return on invalid input (`if (!room) return;`), no thrown errors.
-- HTTP endpoints: `/health` (GET), `/stats` (GET — room counts + connections), `/cleanup` (POST — removes empty rooms).
+- HTTP endpoints: `/health` (GET), `/health/ready` (GET), `/stats` (GET — room counts + connections), `/cleanup` (POST — removes empty rooms).
 - Logger utility (`api/utils/logger.js`): `logger.info/warn/error/success/debug/category, msg`; `logger.socket(direction, event, socketId, data)` for tracing; `debug` only shown when `process.env.DEBUG` is set.
-- Formatting per `.prettierrc` (120 width, single quotes, **trailing commas required**). Formatter is `prettier` (run `npm run format` at root). Some files may use double quotes — run formatter before committing.
+- Security/middleware: `helmet`, CORS allowlist (`ALLOWED_ORIGINS`), JSON body parsing, rate limit.
+- Formatting per `.prettierrc` (120 width, single quotes, **trailing commas required**).
 
 ### Frontend (`pro/`)
 
 - **ES Modules** — `import` / `export`.
 - Imports order: React → external → internal (relative).
-- Styling: **Tailwind CSS v4** via `@tailwindcss/vite`. Custom classes (`glass`, `rounded-3xl`, `paper-font`) in `index.css`.
+- Styling: **Tailwind CSS v4** via `@tailwindcss/vite`. Custom classes (`glass`, `sketch-*`, `paper-font`, `font-sketch`, `hand-drawn`) in `index.css`.
 - Components: `PascalCase`, default-exported; hooks: `useX` prefix.
-- Socket listeners cleaned up in `useEffect` return. Destructure context via `useGameContext()`.
-- Dev server port: `VITE_PORT` env var or 5173. Backend port: `VITE_PORT` env var or 4000 (configured in `GameContext.jsx`).
+- Socket listeners cleaned up in `useEffect` return. Use `useSocketListeners` for declarative registration.
+- Destructure context via `useGameContext()` / `useTheme()`.
+- Dev server port: `VITE_PORT` env var or 5173. Backend socket port fallback: `VITE_PORT` env var or 4000 (configured in `GameContext.jsx`).
 
 ## Code Style Guidelines
 
@@ -121,9 +135,9 @@ const BingoManager = require('./game-logic/bingo');
 ### Naming Conventions
 
 - **Components:** PascalCase, default export (`Bingo.jsx`, `GameBoard.jsx`)
-- **Hooks:** `useX` prefix (`useGameContext`, `useSocketListener`)
+- **Hooks:** `useX` prefix (`useGameContext`, `useSocketListeners`)
 - **Files:** kebab-case for utilities, PascalCase for components
-- **Socket events:** `<game>_` prefix (e.g., `bingo_join`, `ttt_move`, `uttt_alert`)
+- **Socket events:** `<game>_` prefix (e.g., `bingo_joinRoom`, `ttt_makeMove`, `c4_gameStarted`)
 - **Variables:** camelCase (`roomId`, `playerName`, `hasWon`)
 - **Constants:** UPPER_CASE_WITH_UNDERSCORES (`MAX_PLAYERS`, `DEFAULT_ROOM_ID`)
 
@@ -147,66 +161,58 @@ const BingoManager = require('./game-logic/bingo');
 - Server rooms: `Map` stored in `this.rooms` on manager instances
 - Timers: Stored in `this.timers = new Map()` with `registerEmptyTimer`/`clearTimer` helpers
 - Frontend: React state with hooks (`useState`, `useReducer` for complex state)
-- Context API: Used for global state like socket connection and game selection
+- Context API: global socket/profile/room state (`GameContext`) and theme (`ThemeContext`)
 
 ### Testing
 
 - API: Mocha + Chai + socket.io-client. Use `--grep` for single describe blocks
-- Frontend: Vitest + React Testing Library. Use `--testNamePattern` for single tests
+- Frontend: Vitest + React Testing Library. Use file/test filters for focused runs
 - Test organization: Group related tests in `describe` blocks, use `beforeEach`/`afterEach` for setup/teardown
-- Mocking: Use `jest.mock()` or manual mocks for external dependencies
-- Assertions: Prefer `expect` from Chai (API) or Vitest expect (frontend) over raw assertions
+- Mocking: Use Vitest/Jest-style mocks or manual mocks for external dependencies
+- Assertions: Prefer `expect` from Chai (API) or Vitest expect (frontend)
 
 ### Project Structure
 
-```
+```text
 api/
-├── index.js              # Server entrypoint
+├── index.js
 ├── game-logic/
-│   ├── BaseManager.js    # Base class for all game managers
-│   ├── bingo.js          # Bingo game logic
-│   ├── tictactoe.js      # TicTacToe game logic
-│   ├── uttt.js           # Ultimate TicTacToe game logic
-│   └── dab.js            # Dab game logic
+│   ├── BaseManager.js
+│   ├── bingo.js
+│   ├── tictactoe.js
+│   ├── uttt.js
+│   ├── dab.js
+│   ├── sos.js
+│   └── connect4.js
 ├── test/
-│   ├── bingo.test.js     # Bingo game tests
-│   ├── tictactoe.test.js # TicTacToe game tests
-│   ├── uttt.test.js      # Ultimate TicTacToe game tests
-│   ├── dab.test.js       # Dab game tests
-│   ├── base-manager.test.js # Base manager tests
-│   ├── integration.test.js # Cross-game integration tests
-│   ├── game.test.js      # General game logic tests
-│   └── operations.test.js # Utility operation tests
-├── utils/
-│   └── logger.js         # Logging utility
-pro/
-├── src/
-│   ├── index.jsx         # Application entrypoint
-│   ├── App.jsx           # Main routing component
-│   ├── index.css         # Tailwind directives and custom classes
-│   ├── context/
-│   │   └── GameContext.jsx # Socket connection and game state management
-│   ├── components/
-│   │   ├── layout/       # Layout components (Header, Footer, etc.)
-│   │   ├── ui/           # Reusable UI components (Button, Input, etc.)
-│   │   └── game/         # Game-specific components
-│   ├── bingo/
-│   │   ├── Bingo.jsx     # Main bingo game page
-│   │   ├── components/   # Bingo-specific components
-│   │   └── hooks/        # Bingo-specific custom hooks
-│   ├── tictactoe/
-│   │   ├── TicTacToe.jsx # Main tic-tac-toe game page
-│   │   ├── components/   # Tic-tac-toe-specific components
-│   │   └── hooks/        # Tic-tac-toe-specific custom hooks
-│   ├── uttt/
-│   │   ├── UltimateTTT.jsx # Main ultimate tic-tac-toe game page
-│   │   ├── components/   # Ultimate tic-tac-toe-specific components
-│   │   └── hooks/        # Ultimate tic-tac-toe-specific custom hooks
-│   └── dab/
-│       ├── Dab.jsx       # Main dots and boxes game page
-│       ├── components/   # Dots and boxes-specific components
-│       └── hooks/        # Dots and boxes-specific custom hooks
-└── vite.config.js        # Vite configuration
+│   ├── base-manager.test.js
+│   ├── bingo.test.js
+│   ├── tictactoe.test.js
+│   ├── uttt.test.js
+│   ├── dab.test.js
+│   ├── sos.test.js
+│   ├── connect4.test.js
+│   ├── integration.test.js
+│   ├── game.test.js
+│   └── operations.test.js
+└── utils/
+    └── logger.js
+
+pro/src/
+├── index.jsx
+├── App.jsx
+├── index.css
+├── context/
+├── hooks/
+├── components/
+│   └── ui/
+├── bingo/
+├── tictactoe/
+├── uttt/
+├── dab/
+├── sos/
+├── connect4/
+└── utils/
 ```
 
 ## Development Workflow
@@ -229,7 +235,7 @@ pro/
 3. **Testing Strategy:**
    - Unit tests: Test individual functions and components
    - Integration tests: Test interactions between modules
-   - E2E tests: Located in `e2e/` directory (Cypress)
+   - E2E tests: Located in `e2e/` directory (Playwright)
    - Run tests frequently during development
 
 4. **Code Review Checklist:**

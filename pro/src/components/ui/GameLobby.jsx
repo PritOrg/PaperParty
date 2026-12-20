@@ -45,8 +45,9 @@ const GameLobby = ({
         text: `Use room code: ${roomId}`,
         url: window.location.href,
       });
-    } catch {
+    } catch (error) {
       // user cancelled or not supported
+      console.warn('GameLobby: share failed', error);
     }
   };
 
@@ -55,8 +56,9 @@ const GameLobby = ({
       await navigator.clipboard.writeText(roomId);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
+    } catch (error) {
       // fallback or error
+      console.warn('GameLobby: copy room id failed', error);
     }
   };
 

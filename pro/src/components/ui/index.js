@@ -18,3 +18,7 @@ export { default as MatchReport } from './MatchReport';
 export { default as AvatarSelector, PlayerAvatar } from './AvatarSelector';
 export { default as CountdownOverlay } from './CountdownOverlay';
 export { default as UndoUI } from './UndoUI';
+// New accessible / claymorphism primitives (ui-styling + 60fps-animation)
+export { default as Button } from './Button';
+export { default as Card } from './Card';
+export { default as Avatar } from './Avatar';

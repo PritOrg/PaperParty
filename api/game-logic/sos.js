@@ -178,7 +178,6 @@ class SOSManager extends BaseManager {
     let player = room.players.find((p) => p.id === validation.playerId);
     if (player) {
       socket.join(room.id);
-      const oldId = player.id;
       player.id = socket.id;
       player.connected = true;
       this._trackSocket(socket.id, room.id);

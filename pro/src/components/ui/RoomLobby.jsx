@@ -13,11 +13,12 @@ const RoomLobby = ({
   gameName = 'Game',
   showCountdown = false,
   onCountdownComplete,
+  loading = false,
 }) => {
   const [dots, setDots] = useState('');
   const [shareSupported] = useState(() => !!navigator.share);
 
-  // Animated "Waiting..." dots
+  // Animated "Waiting..." dots — transform-only wiggle (60fps-safe), paused under reduced motion
   useEffect(() => {
     if (players.length >= minPlayers) return;
     const id = setInterval(() => {
@@ -33,8 +34,9 @@ const RoomLobby = ({
         text: `Use room code: ${roomId}`,
         url: window.location.href,
       });
-    } catch {
-      // user cancelled or not supported
+    } catch (error) {
+      // Report share failure to console so it's visible in dev tools
+      console.warn('RoomLobby: share failed', error);
     }
   };
 
@@ -48,10 +50,25 @@ const RoomLobby = ({
         {/* Room ID */}
         <div className="text-center">
           <p className="text-sm text-ink/60 paper-font">Room Code</p>
-          <p className="text-3xl font-sketch text-ink tracking-widest">{roomId}</p>
+          <div className="flex items-center justify-center gap-2">
+            <p className="text-3xl font-sketch text-ink tracking-widest">{roomId}</p>
+            <SketchButton
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(roomId);
+                } catch (error) {
+                  console.warn('RoomLobby: copy room id failed', error);
+                }
+              }}
+              aria-label="Copy room code"
+              className="ml-2 p-1.5"
+            >
+              📋
+            </SketchButton>
+          </div>
         </div>
 
-        {/* Animated status banner */}
+        {/* Animated status banner — transform-only wiggle, no layout properties */}
         <div
           className="sketch-border text-center py-3"
           style={{ animation: canStart ? 'none' : 'sketch-wiggle 2s ease-in-out infinite' }}
@@ -73,8 +90,11 @@ const RoomLobby = ({
               key={p.id || i}
               className="flex items-center gap-2 player-badge"
               style={{ transform: 'none', border: 'none', padding: '0.25rem 0' }}
+              aria-label={`${p.name}, ${p.connected !== false ? 'connected' : 'waiting'}`}
             >
-              <span className="text-lg">{p.connected !== false ? '☑️' : '☐'}</span>
+              <span className="text-lg" aria-hidden="true">
+                {p.connected !== false ? '☑️' : '☐'}
+              </span>
               <span className="paper-font text-ink">{p.name}</span>
               {i === 0 && <span className="text-xs text-ink/50 ml-auto paper-font">host</span>}
             </div>
@@ -82,7 +102,7 @@ const RoomLobby = ({
           {/* Empty slots */}
           {Array.from({ length: Math.max(0, minPlayers - players.length) }).map((_, i) => (
             <div key={`empty-${i}`} className="flex items-center gap-2" style={{ opacity: 0.4 }}>
-              <span className="text-lg">☐</span>
+              <span className="text-lg" aria-hidden="true">☐</span>
               <span className="paper-font text-ink/50">Waiting...</span>
             </div>
           ))}
@@ -94,7 +114,7 @@ const RoomLobby = ({
             <p className="paper-font text-sm text-ink/60">Spectators ({spectators.length})</p>
             {spectators.map((s, i) => (
               <div key={s.id || i} className="flex items-center gap-2" style={{ padding: '0.25rem 0' }}>
-                <span className="text-lg">👁️</span>
+                <span className="text-lg" aria-hidden="true">👁️</span>
                 <span className="paper-font text-ink/70">{s.name}</span>
               </div>
             ))}
@@ -103,9 +123,12 @@ const RoomLobby = ({
 
         {/* Actions */}
         <div className="space-y-2">
-          {/* Web Share API invite */}
           {shareSupported && (
-            <SketchButton onClick={handleShare} className="w-full">
+            <SketchButton
+              onClick={handleShare}
+              className="w-full"
+              aria-label={`Invite friends to ${gameName}`}
+            >
               📤 Invite Friends
             </SketchButton>
           )}
@@ -113,17 +136,22 @@ const RoomLobby = ({
           {isHost && (
             <SketchButton
               onClick={onStart}
-              disabled={!canStart}
+              disabled={!canStart || loading}
+              aria-label={`Start ${gameName}`}
+              aria-disabled={!canStart || loading}
               className="w-full"
-              style={{ opacity: canStart ? 1 : 0.5, cursor: canStart ? 'pointer' : 'not-allowed' }}
+              style={{
+                opacity: canStart && !loading ? 1 : 0.5,
+                cursor: canStart && !loading ? 'pointer' : 'not-allowed',
+              }}
             >
-              {canStart ? '🚀 Start Game' : `Need ${minPlayers - players.length} more player(s)`}
+              {loading ? 'Starting…' : canStart ? '🚀 Start Game' : `Need ${minPlayers - players.length} more player(s)`}
             </SketchButton>
           )}
 
           {!isHost && <p className="paper-font text-center text-sm text-ink/50">Waiting for host to start…</p>}
 
-          <SketchButton onClick={onLeave} className="w-full" style={{ background: '#fff0f0' }}>
+          <SketchButton onClick={onLeave} className="w-full" style={{ background: '#fff0f0' }} aria-label="Leave room">
             Leave Room
           </SketchButton>
         </div>

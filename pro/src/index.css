@@ -249,3 +249,21 @@ body {
 [data-theme='dark'] .font-handwriting {
   color: #d1d5e0;
 }
+
+/* 60fps-safe shared keyframes (transform/opacity only) */
+@keyframes animate-pulse-transform {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.05); }
+}
+
+/* Reduced-motion: disable non-essential motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sketch-button { transform: none !important; }
+  .animate-pulse-transform { animation: none !important; opacity: 1 !important; }
+}

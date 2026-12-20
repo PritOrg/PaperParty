@@ -410,7 +410,6 @@ class DabManager extends BaseManager {
     }
 
     socket.join(room.id);
-    const oldId = player.id;
     player.id = socket.id;
     player.connected = true;
     this._trackSocket(socket.id, room.id);
