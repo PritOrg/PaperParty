@@ -28,6 +28,25 @@ describe('Operational', function () {
     });
   });
 
+  describe('/cleanup', () => {
+    it('should delete disconnected rooms and clear their timers', async () => {
+      const { tictactoeManager } = require('../index');
+      const roomId = 'CLEAN1';
+      tictactoeManager.rooms.set(roomId, {
+        id: roomId,
+        players: [{ id: 'p1', name: 'Ghost', connected: false }],
+      });
+      const timer = setTimeout(() => {}, 60000);
+      tictactoeManager.timers.set(`empty_${roomId}`, timer);
+
+      const res = await request(`http://localhost:${port}`).post('/cleanup').expect(200);
+
+      expect(res.body.cleaned).to.be.at.least(1);
+      expect(tictactoeManager.rooms.has(roomId)).to.be.false;
+      expect(tictactoeManager.timers.has(`empty_${roomId}`)).to.be.false;
+    });
+  });
+
   describe('Graceful Shutdown', () => {
     it('should be exported as a function', () => {
       const { shutdown } = require('../index');

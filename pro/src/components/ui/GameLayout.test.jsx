@@ -33,6 +33,8 @@ const baseContextValue = {
   playerName: 'Test',
   profile: { name: 'Test', avatarIcon: 'cat', color: '#2a2a3e' },
   setPlayerName: vi.fn(),
+  isMuted: false,
+  toggleMute: vi.fn(),
   setProfile: vi.fn(),
 };
 
@@ -64,7 +66,7 @@ describe('GameLayout', () => {
 
   it('renders player avatars when players prop is provided', () => {
     renderLayout();
-    const { rerender } = render(
+    render(
       <ThemeProvider>
         <BrowserRouter>
           <GameContext.Provider value={{ ...baseContextValue }}>
@@ -107,5 +109,12 @@ describe('GameLayout', () => {
     renderLayout();
     await act(async () => fireEvent.click(screen.getByText('ABC123')));
     expect(writeText).toHaveBeenCalledWith('ABC123');
+  });
+
+  it('renders sound mute toggle and invokes toggleMute on click', async () => {
+    renderLayout();
+    const muteBtn = screen.getByRole('button', { name: /mute game sounds/i });
+    await act(async () => fireEvent.click(muteBtn));
+    expect(baseContextValue.toggleMute).toHaveBeenCalled();
   });
 });

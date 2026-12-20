@@ -10,6 +10,7 @@ export { default as WaitingLobby } from './WaitingLobby';
 export { default as RoomActionButtons } from './RoomActionButtons';
 export { default as ScoreBoard } from './ScoreBoard';
 export { default as ThemeToggle } from './ThemeToggle';
+export { default as SoundToggle } from './SoundToggle';
 export { default as AvatarReactionBar } from './AvatarReactionBar';
 export { sketchPopupClass } from './SketchPopup';
 export { default as GameLayout } from './GameLayout';

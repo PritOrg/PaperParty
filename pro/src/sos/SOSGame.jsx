@@ -105,7 +105,7 @@ const SOSGame = () => {
       sos_alert: ({ icon, title, text }) => {
         Swal.fire({ icon, title, text });
       },
-      sos_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
+      sos_reconnectFailed: ({ reason, roomId: _failedRoomId }) => {
         Swal.fire({
           title: 'Reconnection Failed',
           text:

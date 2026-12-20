@@ -14,14 +14,6 @@ const REACTION_ICONS = [
 const AvatarReactionBar = ({ socket, roomId, gamePrefix, players }) => {
   const [visible, setVisible] = useState(false);
   const [recentReactions, setRecentReactions] = useState([]);
-  const [myProfile, setMyProfile] = useState(null);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('playerProfile');
-    if (saved) {
-      setMyProfile(JSON.parse(saved));
-    }
-  }, []);
 
   useEffect(() => {
     if (!socket) return;
@@ -69,8 +61,9 @@ const AvatarReactionBar = ({ socket, roomId, gamePrefix, players }) => {
             onClick={() => handleReaction(r.id)}
             className="p-2 rounded-full hover:bg-gray-100 transition-all"
             title={r.label}
+            aria-label={`Send ${r.label} reaction`}
           >
-            <r.Icon size={18} className="text-ink" />
+            <r.Icon size={18} className="text-ink" aria-hidden="true" />
           </button>
         ))}
       </div>

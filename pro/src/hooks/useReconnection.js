@@ -3,7 +3,6 @@ import { useEffect, useRef, useCallback } from 'react';
 const useReconnection = ({ socket, gamePrefix, onRestore, onReconnectFailure }) => {
   const attemptedRef = useRef(false);
   const reconnectAttemptsRef = useRef(0);
-  const lastDisconnectTimeRef = useRef(null);
 
   const clearReconnect = useCallback(() => {
     sessionStorage.removeItem(`${gamePrefix}_reconnect`);

@@ -19,7 +19,7 @@ import useReconnection from '../hooks/useReconnection';
 const PLAYER_COLORS = ['#2a2a3e', '#c73e1d', '#2d4a8f', '#2f5233'];
 
 const Bingo = () => {
-  const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix } = useGameContext();
+  const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix, isMuted } = useGameContext();
   const [numbers, setNumbers] = useState(Array.from({ length: 25 }, (_, i) => i + 1));
   const [players, setPlayers] = useState([]);
   const [gameState, setGameState] = useState('waiting');
@@ -31,8 +31,8 @@ const Bingo = () => {
 
   const strikedNumbersRef = useRef([]);
   const timerRef = useRef(null);
-  const [playPop] = useSound('/sounds/pop.mp3', { volume: 0.5 });
-  const [playTurn] = useSound('/sounds/turn.mp3', { volume: 0.6 });
+  const [playPop] = useSound('/sounds/pop.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playTurn] = useSound('/sounds/turn.wav', { volume: 0.6, soundEnabled: !isMuted });
 
   const calculateBingoProgress = useCallback((boardNumbers) => {
     const size = 5;

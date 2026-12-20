@@ -37,7 +37,8 @@ const addWobble = (x1, y1, x2, y2, seed = 0) => {
 };
 
 const DabGame = () => {
-  const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile } = useGameContext();
+  const { socket, playerName, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } =
+    useGameContext();
   const navigate = useNavigate();
 
   const [players, setPlayers] = useState([]);
@@ -57,8 +58,8 @@ const DabGame = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [redoRequest, setRedoRequest] = useState(null);
 
-  const [playLine] = useSound('/sounds/move.mp3', { volume: 0.5 });
-  const [playBox] = useSound('/sounds/win.mp3', { volume: 0.7 });
+  const [playLine] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playBox] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleLeave = useCallback(() => {
     Swal.fire({
@@ -100,7 +101,7 @@ const DabGame = () => {
     [playerName, profile, socket],
   );
 
-  const { clearReconnect } = useReconnection({
+  useReconnection({
     socket,
     gamePrefix: 'dab',
     roomId,

@@ -146,4 +146,41 @@ describe('BaseManager Shared Functionality', function () {
       expect(callbackCalled).to.be.true;
     });
   });
+
+  describe('checkSocketRateLimit', () => {
+    it('should allow events within limit and block excess', () => {
+      const fakeSocket = { id: 'sock-1' };
+      expect(baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 2, 5000)).to.be.true;
+      expect(baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 2, 5000)).to.be.true;
+      expect(baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 2, 5000)).to.be.false;
+    });
+
+    it('should clean up rate limits when untracking socket', () => {
+      const fakeSocket = { id: 'sock-2' };
+      baseManager._trackSocket('sock-2', 'ROOM1');
+      baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 1, 5000);
+      expect(baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 1, 5000)).to.be.false;
+
+      baseManager._untrackSocket('sock-2', 'ROOM1');
+      expect(baseManager.checkSocketRateLimit(fakeSocket, 'test_event', 1, 5000)).to.be.true;
+    });
+  });
+
+  describe('clearAllTimersForRoom', () => {
+    it('should clear all timers matching roomId', () => {
+      const timer1 = setTimeout(() => {}, 10000);
+      const timer2 = setTimeout(() => {}, 10000);
+      const otherTimer = setTimeout(() => {}, 10000);
+      baseManager.timers.set('empty_ROOM99', timer1);
+      baseManager.timers.set('turn_ROOM99', timer2);
+      baseManager.timers.set('empty_OTHER1', otherTimer);
+
+      baseManager.clearAllTimersForRoom('ROOM99');
+
+      expect(baseManager.timers.has('empty_ROOM99')).to.be.false;
+      expect(baseManager.timers.has('turn_ROOM99')).to.be.false;
+      expect(baseManager.timers.has('empty_OTHER1')).to.be.true;
+      clearTimeout(otherTimer);
+    });
+  });
 });

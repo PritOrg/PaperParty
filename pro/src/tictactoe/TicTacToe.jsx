@@ -16,7 +16,7 @@ import useSocketListeners from '../hooks/useSocketListeners';
 import useReconnection from '../hooks/useReconnection';
 
 const TicTacToe = () => {
-  const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile } = useGameContext();
+  const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } = useGameContext();
   const [board, setBoard] = useState(Array(9).fill(null));
   const [players, setPlayers] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(null);
@@ -25,7 +25,7 @@ const TicTacToe = () => {
   const [lastMove, setLastMove] = useState(null);
   const navigate = useNavigate();
 
-  const [playWin] = useSound('/sounds/win.mp3', { volume: 0.7 });
+  const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;

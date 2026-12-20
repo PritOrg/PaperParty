@@ -17,7 +17,6 @@ A monorepo with two packages (separate `package.json`, separate lockfiles):
 
 **Quirky / stale leftovers:**
 
-- `prosrcdab/` — empty directory, ignore.
 - `.kilo/` — tool directory, in `.eslintignore`.
 - `test-results/`, `playwright-report/`, `dist/`, `node_modules/` — generated/vendor artifacts; do not hand-edit.
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import SketchButton from './SketchButton';
 import SketchCard from './SketchCard';
 
-const UndoUI = ({ requesterId, players = [], currentTurn, myPlayerIndex, onRequest, onAllow, onDeny }) => {
+const UndoUI = ({ requesterId, players = [], currentTurn, myPlayerIndex, onRequest: _onRequest, onAllow, onDeny }) => {
   const requester = players.find((p) => p.id === requesterId);
   const requesterName = requester?.name || 'Someone';
   const [timeRemaining, setTimeRemaining] = useState(15);

@@ -13,7 +13,7 @@ import Swal from 'sweetalert2';
 import useSound from 'use-sound';
 
 const Connect4Game = () => {
-  const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile } = useGameContext();
+  const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } = useGameContext();
   const navigate = useNavigate();
   const [gameState, setGameState] = useState('lobby');
   const [players, setPlayers] = useState([]);
@@ -26,8 +26,8 @@ const Connect4Game = () => {
   const [board, setBoard] = useState([]);
   const joinRoomIdRef = useRef(null);
 
-  const [playMove] = useSound('/sounds/move.mp3', { volume: 0.5 });
-  const [playWin] = useSound('/sounds/win.mp3', { volume: 0.7 });
+  const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;
@@ -107,7 +107,7 @@ const Connect4Game = () => {
       c4_alert: ({ icon, title, text }) => {
         Swal.fire({ icon, title, text });
       },
-      c4_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
+      c4_reconnectFailed: ({ reason, roomId: _failedRoomId }) => {
         Swal.fire({
           title: 'Reconnection Failed',
           text:

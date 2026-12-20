@@ -24,7 +24,7 @@ import logger from '../utils/logger';
 const PLAYER_COLORS = ['#1a1a2e', '#c73e1d'];
 
 const UTTTGame = () => {
-  const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix } = useGameContext();
+  const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix, isMuted } = useGameContext();
   const [players, setPlayers] = useState([]);
   const [spectators, setSpectators] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(null);
@@ -42,8 +42,8 @@ const UTTTGame = () => {
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
   const navigate = useNavigate();
 
-  const [playMove] = useSound('/sounds/move.mp3', { volume: 0.5 });
-  const [playWin] = useSound('/sounds/win.mp3', { volume: 0.7 });
+  const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleCreateRoom = useCallback(() => {
     if (!socket) return;
@@ -339,7 +339,6 @@ const UTTTGame = () => {
     logger.info('UTTT', `Socket connected: ${socket.id}`);
   }, [socket, setGamePrefix]);
 
-  const isSpectator = spectators?.some((s) => s.id === socket?.id);
   const isHost = players[0]?.id === socket?.id;
 
   if (gameState === 'ended') {

@@ -28,6 +28,7 @@ export const GameProvider = ({ children }) => {
   const [gamePrefix, setGamePrefix] = useState(null);
   const [socket, setSocket] = useState(null);
   const [reconnectionState, setReconnectionState] = useState('disconnected');
+  const [isMuted, setIsMuted] = useState(() => localStorage.getItem('soundMuted') === 'true');
   const socketRef = useRef(null);
   const lastDisconnectTimeRef = useRef(null);
   const reconnectAttemptsRef = useRef(0);
@@ -38,6 +39,7 @@ export const GameProvider = ({ children }) => {
   }, [profile]);
 
   useEffect(() => {
+    const timeouts = reconnectTimeoutsRef.current;
     const host = window.location.hostname || 'localhost';
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const port = import.meta.env.VITE_PORT || 4000;
@@ -71,7 +73,7 @@ export const GameProvider = ({ children }) => {
 
     return () => {
       logger.info('SOCKET', 'Cleaning up socket connection');
-      for (const timeout of reconnectTimeoutsRef.current) {
+      for (const timeout of timeouts) {
         clearTimeout(timeout);
       }
       newSocket.disconnect();
@@ -106,8 +108,16 @@ export const GameProvider = ({ children }) => {
     setProfile((prev) => ({ ...prev, name }));
   };
 
+  const toggleMute = useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      localStorage.setItem('soundMuted', String(next));
+      return next;
+    });
+  }, []);
+
   const handleReconnectFailure = useCallback(
-    ({ reason, roomId }) => {
+    ({ reason: _reason, roomId: _roomId }) => {
       reconnectAttemptsRef.current++;
       sessionStorage.removeItem(`${gamePrefix}_reconnect`);
     },
@@ -130,6 +140,8 @@ export const GameProvider = ({ children }) => {
     reconnectionState,
     reconnectAttempts: reconnectAttemptsRef.current,
     handleReconnectFailure,
+    isMuted,
+    toggleMute,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

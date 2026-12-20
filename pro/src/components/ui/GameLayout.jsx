@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { sketchPopupClass } from './SketchPopup';
 import { useGameContext } from '../../context/GameContext';
 import ThemeToggle from './ThemeToggle';
+import SoundToggle from './SoundToggle';
 
 const GameLayout = ({ players = [], children }) => {
   const navigate = useNavigate();
@@ -54,6 +55,7 @@ const GameLayout = ({ players = [], children }) => {
             <ArrowLeft size={20} />
           </button>
           <ThemeToggle />
+          <SoundToggle />
         </div>
 
         <div className="flex flex-col items-center gap-1">
