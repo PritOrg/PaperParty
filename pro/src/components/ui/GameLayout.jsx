@@ -204,8 +204,8 @@ const GameLayout = ({ players = [], children, onRematch }) => {
         </div>
       )}
 
-      {/* Canvas Zone — centered, no content hidden behind fixed bars */}
-      <main id="main-game-content" className="flex-1 flex items-center justify-center p-4 sm:p-6">
+      {/* Canvas Zone — centered, with bottom clearance so floating reaction bar never covers exit/end buttons */}
+      <main id="main-game-content" className="flex-1 flex items-center justify-center p-4 pb-24 sm:p-6 sm:pb-24">
         {children}
       </main>
     </div>

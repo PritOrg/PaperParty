@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
 import { Trophy, Frown, Award, Users } from 'lucide-react';
 import SketchButton from './SketchButton';
 import SketchCard from './SketchCard';
@@ -28,11 +29,30 @@ const normalizeScores = (scores, players = []) => {
 
 const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoom, players = [] }) => {
   const scoreList = normalizeScores(scores, players);
+  const winnerName = typeof winner === 'object' && winner !== null ? winner.name || winner.id : winner;
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (winner) {
+      try {
+        confetti({
+          particleCount: 110,
+          spread: 85,
+          origin: { y: 0.55 },
+        });
+      } catch (err) {
+        console.warn('MatchReport: confetti unavailable', err);
+      }
+    }
+    return () => {
+      try {
+        confetti?.reset?.();
+      } catch (err) {
+        console.warn('MatchReport: confetti reset skipped', err);
+      }
+    };
+  }, [winner]);
 
   useEffect(() => {
     if (!onRematch) return;
@@ -155,12 +175,12 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
         <div className="flex justify-center mb-2">
           <Trophy size={40} className="text-yellow-500" aria-hidden="true" />
         </div>
-        <h2 className="text-2xl font-sketch mb-1 text-ink">{winner} Wins!</h2>
+        <h2 className="text-2xl font-sketch mb-1 text-ink">{winnerName} Wins!</h2>
       </>
     );
   };
 
-  const resultText = winner ? `${winner} Wins!` : isWinner ? 'You Win!' : 'It\'s a Tie!';
+  const resultText = winnerName ? `${winnerName} Wins!` : isWinner ? 'You Win!' : 'It\'s a Tie!';
 
   return (
     <SketchCard

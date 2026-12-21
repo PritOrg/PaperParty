@@ -84,7 +84,7 @@ class SOSManager extends BaseManager {
 
     const sanitizedName = this.sanitizePlayerName(playerName);
 
-    if (asSpectator || room.players.length >= 2) {
+    if (asSpectator || room.players.length >= 2 || room.gameState !== 'waiting') {
       room.spectators.push({
         id: socket.id,
         name: sanitizedName,
@@ -94,11 +94,6 @@ class SOSManager extends BaseManager {
       });
       this._trackSocket(socket.id, room.id);
       this.sendRoomInfo(room.id);
-      return;
-    }
-
-    if (room.gameState !== 'waiting') {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Game already in progress' });
       return;
     }
 

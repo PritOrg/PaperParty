@@ -77,6 +77,7 @@ class DabManager extends BaseManager {
       cols,
       maxPlayers,
       settings: {},
+      spectators: [],
       horizontalLines: Array(rows + 1)
         .fill(null)
         .map(() => Array(cols).fill(null)),
@@ -99,7 +100,7 @@ class DabManager extends BaseManager {
     this.sendRoomInfo(roomId);
   }
 
-  joinRoom(socket, { roomId, playerName, avatarIcon, color }) {
+  joinRoom(socket, { roomId, playerName, avatarIcon, color, asSpectator }) {
     const sanitizedRoomId = this.sanitizeRoomId(roomId);
     if (!sanitizedRoomId) {
       socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Invalid room ID' });
@@ -110,19 +111,26 @@ class DabManager extends BaseManager {
       socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Room not found' });
       return;
     }
-    if (room.gameState !== 'waiting') {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Game already in progress' });
-      return;
-    }
-    if (room.players.length >= room.maxPlayers) {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Room is full' });
+    if (!room.spectators) room.spectators = [];
+    const safeName = this.sanitizePlayerName(playerName);
+    if (asSpectator || room.gameState !== 'waiting' || room.players.length >= room.maxPlayers) {
+      socket.join(room.id);
+      room.spectators.push({
+        id: socket.id,
+        name: safeName,
+        avatarIcon,
+        color,
+        connected: true,
+      });
+      this._trackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
       return;
     }
 
     socket.join(room.id);
     room.players.push({
       id: socket.id,
-      name: playerName,
+      name: safeName,
       avatarIcon,
       color,
       connected: true,
@@ -142,6 +150,14 @@ class DabManager extends BaseManager {
     const sanitizedRoomId = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(sanitizedRoomId);
     if (!room) return;
+
+    const spectatorIndex = (room.spectators || []).findIndex((s) => s.id === socket.id);
+    if (spectatorIndex !== -1) {
+      room.spectators.splice(spectatorIndex, 1);
+      this._untrackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
+      return;
+    }
 
     const playerIndex = room.players.findIndex((p) => p.id === socket.id);
     if (playerIndex === -1) return;

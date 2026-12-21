@@ -65,6 +65,7 @@ class TicTacToeManager extends BaseManager {
         },
       ],
       settings: {},
+      spectators: [],
       board: Array(9).fill(null),
       gameState: 'waiting',
       currentTurn: null,
@@ -75,23 +76,38 @@ class TicTacToeManager extends BaseManager {
   }
 
   joinRoom(socket, data) {
-    const { roomId, playerName, avatarIcon, color } =
+    const { roomId, playerName, avatarIcon, color, asSpectator } =
       typeof data === 'string' ? { roomId: data, playerName: 'Player' } : data;
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
-    if (!room || room.players.length >= 2) {
+    if (!room) {
       socket.emit(`${this.gamePrefix}_alert`, {
         icon: 'error',
         title: 'Error',
-        text: room ? 'Room full' : 'Not found',
+        text: 'Not found',
       });
+      return;
+    }
+    if (!room.spectators) room.spectators = [];
+    const safeName = this.sanitizePlayerName(playerName);
+    if (asSpectator || room.players.length >= 2 || room.gameState !== 'waiting') {
+      socket.join(room.id);
+      room.spectators.push({
+        id: socket.id,
+        name: safeName,
+        avatarIcon,
+        color,
+        connected: true,
+      });
+      this._trackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
       return;
     }
 
     socket.join(room.id);
     room.players.push({
       id: socket.id,
-      name: this.sanitizePlayerName(playerName),
+      name: safeName,
       avatarIcon,
       color,
       connected: true,
@@ -266,6 +282,12 @@ class TicTacToeManager extends BaseManager {
     for (const roomId of [...roomIds]) {
       const room = this.rooms.get(roomId);
       if (!room) continue;
+      const spectatorIndex = (room.spectators || []).findIndex((s) => s.id === socket.id);
+      if (spectatorIndex !== -1) {
+        room.spectators.splice(spectatorIndex, 1);
+        this.sendRoomInfo(room.id);
+        continue;
+      }
       const playerIndex = room.players.findIndex((p) => p.id === socket.id);
       if (playerIndex === -1) continue;
 

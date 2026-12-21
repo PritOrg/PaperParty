@@ -7,12 +7,14 @@ import {
   AvatarSelector,
   AvatarReactionBar,
   LastMoveBadge,
+  PreGameHero,
+  MatchReport,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square, Eye } from 'lucide-react';
 import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 
@@ -20,9 +22,11 @@ const TicTacToe = () => {
   const { socket, roomId, setRoomId, clearRoomId, setGamePrefix, profile, setProfile, isMuted } = useGameContext();
   const [board, setBoard] = useState(Array(9).fill(null));
   const [players, setPlayers] = useState([]);
+  const [spectators, setSpectators] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(null);
   const [gameState, setGameState] = useState('waiting');
   const [winningCells, setWinningCells] = useState([]);
+  const [winner, setWinner] = useState(null);
   const [lastMove, setLastMove] = useState(null);
   const [lastAction, setLastAction] = useState(null);
   const navigate = useNavigate();
@@ -89,9 +93,10 @@ const TicTacToe = () => {
   useSocketLogger(
     socket,
     {
-      ttt_roomInfo: ({ id, players, gameState, currentTurn, board }) => {
+      ttt_roomInfo: ({ id, players, spectators: roomSpectators, gameState, currentTurn, board }) => {
         setRoomId(id);
         setPlayers(players);
+        setSpectators(roomSpectators || []);
         setGameState(gameState);
         setCurrentTurn(currentTurn);
         if (board) setBoard([...board]);
@@ -116,6 +121,7 @@ const TicTacToe = () => {
       ttt_gameStarted: () => {
         setGameState('playing');
         setWinningCells([]);
+        setWinner(null);
         setLastMove(null);
         showSwal({
           title: 'Game Started!',
@@ -127,21 +133,20 @@ const TicTacToe = () => {
       ttt_gameRestarted: () => {
         setGameState('waiting');
         setWinningCells([]);
+        setWinner(null);
         setBoard(Array(9).fill(null));
         setLastMove(null);
       },
-      ttt_gameWon: ({ winningLine }) => {
+      ttt_gameWon: ({ winner: w, winningLine }) => {
         playWin();
         setWinningCells(winningLine);
-        confetti({
-          particleCount: 150,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
+        const winnerPlayer = typeof w === 'string' ? players.find((p) => p.id === w) || { id: w, name: w } : w;
+        setWinner(winnerPlayer || null);
         setGameState('ended');
         clearReconnect();
       },
       ttt_gameDraw: () => {
+        setWinner(null);
         setGameState('ended');
         clearReconnect();
       },
@@ -229,6 +234,7 @@ const TicTacToe = () => {
               aria-label={`Row ${Math.floor(i / 3) + 1}, Column ${(i % 3) + 1}${cell ? `, marked ${cell}` : ', empty'}`}
               className={`
                 aspect-square min-w-[44px] min-h-[44px] text-3xl sm:text-5xl md:text-6xl font-bold
+                border-2 border-ink/30 rounded-xl bg-paper/70 shadow-sm
                 transition-transform duration-150 active:scale-95
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink
                 ${cell ? 'cursor-default' : 'cursor-pointer hover:bg-gray-100'}
@@ -248,18 +254,8 @@ const TicTacToe = () => {
 
   if (!roomId) {
     return (
-      <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-4">
-        <div className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Back to games"
-            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-          </button>
-          <h1 className="text-3xl sm:text-5xl font-sketch text-ink">Tic Tac Toe</h1>
-        </div>
-        <SketchCard className="p-6 max-w-md w-full mb-4">
+      <PreGameHero title="Tic Tac Toe" tagline="Classic 3×3 notebook showdown — 3 in a row wins!" playersLabel="2 players">
+        <div className="space-y-4">
           <input
             type="text"
             value={profile.name}
@@ -273,17 +269,33 @@ const TicTacToe = () => {
             onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
             onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
           />
-        </SketchCard>
-        <SketchCard className="p-8 max-w-md w-full">
-          <div className="flex gap-4 justify-center">
-            <SketchButton onClick={handleCreateRoom}>Create</SketchButton>
-            <SketchButton onClick={handleJoinRoom}>Join</SketchButton>
+          <div className="flex gap-3 mt-4">
+            <SketchButton onClick={handleCreateRoom} className="flex-1">
+              Create
+            </SketchButton>
+            <SketchButton onClick={handleJoinRoom} className="flex-1">
+              Join
+            </SketchButton>
           </div>
-          <SketchButton onClick={handleJoinAsSpectator} className="w-full mt-3" style={{ background: '#f0f8ff' }}>
+          <SketchButton onClick={handleJoinAsSpectator} className="w-full" style={{ background: '#f0f8ff' }}>
             Join as Spectator
           </SketchButton>
-        </SketchCard>
-      </div>
+        </div>
+      </PreGameHero>
+    );
+  }
+
+  const isSpectator = spectators.some((s) => s.id === socket?.id);
+
+  if (gameState === 'ended') {
+    return (
+      <MatchReport
+        winner={winner}
+        isWinner={Boolean(winner && winner.id === socket?.id)}
+        players={players}
+        onRematch={handleRestartGame}
+        onNewRoom={handleLeaveRoom}
+      />
     );
   }
 
@@ -332,6 +344,14 @@ const TicTacToe = () => {
 
         {gameState !== 'waiting' && (
           <div className="w-full max-w-sm sm:max-w-md">
+            {isSpectator && (
+              <div className="mb-3 flex justify-center">
+                <div className="sketch-card px-4 py-1.5 bg-blue-100 inline-flex items-center gap-1.5">
+                  <Eye size={16} className="text-blue-700" aria-hidden="true" />
+                  <span className="paper-font text-blue-700 font-semibold">Spectating</span>
+                </div>
+              </div>
+            )}
             {gameState === 'playing' && (
               <div className="mb-4 text-center space-y-2">
                 <div className="flex items-center justify-center gap-2">
@@ -353,7 +373,7 @@ const TicTacToe = () => {
           </div>
         )}
 
-        {gameState === 'ended' && (
+        {gameState === 'playing' && !isSpectator && (
           <div className="mt-4 text-center">
             <SketchButton onClick={handleRestartGame} className="text-sm px-3 py-1">
               Rematch

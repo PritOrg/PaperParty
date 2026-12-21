@@ -43,17 +43,29 @@ const AvatarReactionBar = ({ socket, roomId, gamePrefix, players }) => {
   const handleReaction = (reactionId) => {
     if (!socket || !roomId) return;
     socket.emit('game_reaction', { roomId, reaction: reactionId, gamePrefix });
+    const me = players.find((p) => p.id === socket.id);
+    setRecentReactions((prev) => [
+      ...prev,
+      {
+        playerId: socket.id,
+        reaction: reactionId,
+        timestamp: Date.now(),
+        playerName: me?.name ? `${me.name} (You)` : 'You',
+        avatarIcon: me?.avatarIcon,
+        color: me?.color,
+      },
+    ]);
   };
 
   return (
     <div
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300 pointer-events-none z-30"
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onTouchStart={() => setVisible(true)}
     >
       <div
-        className={`sketch-card p-2 flex gap-1 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-60 translate-y-2'}`}
+        className={`sketch-card p-2 flex gap-1 transition-all duration-300 pointer-events-auto ${visible ? 'opacity-100 translate-y-0' : 'opacity-60 translate-y-2'}`}
       >
         {REACTION_ICONS.map((r) => (
           <button

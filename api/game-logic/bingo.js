@@ -52,6 +52,7 @@ class BingoManager extends BaseManager {
         },
       ],
       settings: {},
+      spectators: [],
       currentTurn: null,
       turnOrder: [socket.id],
       gameState: 'waiting',
@@ -69,7 +70,7 @@ class BingoManager extends BaseManager {
     });
   }
 
-  joinRoom(socket, { roomId, playerName, avatarIcon, color }) {
+  joinRoom(socket, { roomId, playerName, avatarIcon, color, asSpectator }) {
     const sanitizedRoomId = this.sanitizeRoomId(roomId);
     if (!sanitizedRoomId) {
       socket.emit(`${this.gamePrefix}_alert`, {
@@ -88,19 +89,26 @@ class BingoManager extends BaseManager {
       });
       return;
     }
-    if (room.players.length >= 10) {
-      socket.emit(`${this.gamePrefix}_alert`, {
-        icon: 'warning',
-        title: 'Full',
-        text: 'Room is full',
+    if (!room.spectators) room.spectators = [];
+    const safeName = this.sanitizePlayerName(playerName);
+    if (asSpectator || room.players.length >= 10 || (room.gameState !== 'waiting' && room.gameState !== 'ready')) {
+      socket.join(room.id);
+      room.spectators.push({
+        id: socket.id,
+        name: safeName,
+        avatarIcon,
+        color,
+        connected: true,
       });
+      this._trackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
       return;
     }
 
     socket.join(room.id);
     room.players.push({
       id: socket.id,
-      name: playerName,
+      name: safeName,
       avatarIcon,
       color,
       connected: true,
@@ -327,6 +335,14 @@ class BingoManager extends BaseManager {
     const room = this.rooms.get(roomIdSanitized);
     if (!room) return;
 
+    const spectatorIndex = (room.spectators || []).findIndex((s) => s.id === socket.id);
+    if (spectatorIndex !== -1) {
+      room.spectators.splice(spectatorIndex, 1);
+      this._untrackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
+      return;
+    }
+
     const playerIndex = room.players.findIndex((p) => p.id === socket.id);
     if (playerIndex === -1) return;
 
@@ -463,6 +479,12 @@ class BingoManager extends BaseManager {
     for (const roomId of [...roomIds]) {
       const room = this.rooms.get(roomId);
       if (!room) continue;
+      const spectatorIndex = (room.spectators || []).findIndex((s) => s.id === socket.id);
+      if (spectatorIndex !== -1) {
+        room.spectators.splice(spectatorIndex, 1);
+        this.sendRoomInfo(room.id);
+        continue;
+      }
       const playerIndex = room.players.findIndex((p) => p.id === socket.id);
       if (playerIndex === -1) continue;
 

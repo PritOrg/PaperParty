@@ -118,6 +118,7 @@ class UTTTManager extends BaseManager {
         },
       ],
       settings: {},
+      spectators: [],
       symbols: { [socket.id]: 'X' },
       currentTurn: null,
       gameState: 'waiting',
@@ -136,7 +137,7 @@ class UTTTManager extends BaseManager {
     this.sendRoomInfo(roomId);
   }
 
-  joinRoom(socket, { roomId, playerName, avatarIcon, color }) {
+  joinRoom(socket, { roomId, playerName, avatarIcon, color, asSpectator }) {
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
     if (!room) {
@@ -148,20 +149,26 @@ class UTTTManager extends BaseManager {
       });
       return;
     }
-    if (room.players.length >= 2) {
-      logger.warn('UTTT', `Join failed: Room ${roomId} is full`);
-      socket.emit(`${this.gamePrefix}_alert`, {
-        icon: 'error',
-        title: 'Error',
-        text: 'Room is full',
+    if (!room.spectators) room.spectators = [];
+    const safeName = this.sanitizePlayerName(playerName);
+    if (asSpectator || room.players.length >= 2 || room.gameState !== 'waiting') {
+      socket.join(room.id);
+      room.spectators.push({
+        id: socket.id,
+        name: safeName,
+        avatarIcon,
+        color,
+        connected: true,
       });
+      this._trackSocket(socket.id, room.id);
+      this.sendRoomInfo(roomId);
       return;
     }
 
     socket.join(room.id);
     room.players.push({
       id: socket.id,
-      name: playerName,
+      name: safeName,
       avatarIcon,
       color,
       connected: true,
@@ -415,6 +422,14 @@ class UTTTManager extends BaseManager {
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
     if (!room) return;
+
+    const spectatorIndex = (room.spectators || []).findIndex((s) => s.id === socket.id);
+    if (spectatorIndex !== -1) {
+      room.spectators.splice(spectatorIndex, 1);
+      this._untrackSocket(socket.id, room.id);
+      this.sendRoomInfo(room.id);
+      return;
+    }
 
     const playerIndex = room.players.findIndex((p) => p.id === socket.id);
     if (playerIndex === -1) return;

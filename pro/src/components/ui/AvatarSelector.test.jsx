@@ -11,8 +11,11 @@ vi.mock('lucide-react', () => ({
   Mouse: () => <span data-testid="monkey-icon">🐵</span>,
   PawPrint: () => <span data-testid="panda-icon">🐼</span>,
   Rabbit: () => <span data-testid="frog-icon">🐸</span>,
-  Turtle: () => <span data-testid="tiger-icon">🐯</span>,
-  Squirrel: () => <span data-testid="tiger-icon">🐯</span>,
+  Turtle: () => <span data-testid="turtle-icon">🐢</span>,
+  Squirrel: () => <span data-testid="squirrel-icon">🐿️</span>,
+  Bug: () => <span data-testid="bug-icon">🐞</span>,
+  Crown: () => <span data-testid="crown-icon">👑</span>,
+  Ghost: () => <span data-testid="ghost-icon">👻</span>,
 }));
 
 describe('AvatarSelector', () => {
@@ -30,18 +33,10 @@ describe('AvatarSelector', () => {
     expect(onAvatarChange).toHaveBeenCalledWith('dog');
   });
 
-  it('calls onColorChange with clicked color', () => {
-    const onColorChange = vi.fn();
-    render(<AvatarSelector avatarIcon="cat" color="#2a2a3e" onAvatarChange={vi.fn()} onColorChange={onColorChange} />);
-    const colorButtons = screen.getAllByRole('button').slice(12);
-    fireEvent.click(colorButtons[1]);
-    expect(onColorChange).toHaveBeenCalled();
-  });
-
   it('highlights the selected avatar', () => {
-    render(<AvatarSelector avatarIcon="frog" color="#2a2a3e" onAvatarChange={vi.fn()} onColorChange={vi.fn()} />);
+    render(<AvatarSelector avatarIcon="rabbit" color="#2a2a3e" onAvatarChange={vi.fn()} />);
     const avatarButtons = screen.getAllByRole('button');
-    const frogButton = avatarButtons.find((b) => b.className.includes('border-ink'));
-    expect(frogButton).toBeTruthy();
+    const rabbitButton = avatarButtons.find((b) => b.className.includes('border-ink'));
+    expect(rabbitButton).toBeTruthy();
   });
 });

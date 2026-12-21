@@ -251,21 +251,21 @@ const GameCard = ({ title, description, icon: Icon, accent, path, playersLabel, 
         'flex flex-col justify-between',
       ].join(' ')}
     >
-      <div className="relative flex items-start gap-4">
-        <div
-          className={`w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-2xl ${accent} bg-white/70 flex items-center justify-center p-2 shadow-[2px_2px_0px_rgba(0,0,0,0.15)]`}
-        >
-          <Icon />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center flex-wrap gap-2 mb-1">
-            <h3 className="text-lg sm:text-xl font-bold hand-drawn text-ink">{title}</h3>
-            {badge && (
-              <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-[#F59E0B] text-[#0F172A] font-bold">
-                {badge}
-              </span>
-            )}
+      <div className="relative flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div
+            className={`w-14 h-14 flex-shrink-0 rounded-2xl border-2 border-ink/20 ${accent} bg-white/85 flex items-center justify-center p-2.5 shadow-[2px_2px_0px_rgba(0,0,0,0.12)] -rotate-3 group-hover:rotate-0 transition-transform duration-200`}
+          >
+            <Icon />
           </div>
+          {badge && (
+            <span className="text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0F172A] font-bold shadow-sm">
+              {badge}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-lg sm:text-xl font-bold hand-drawn text-ink mb-1">{title}</h3>
           <p className="text-xs sm:text-sm paper-font text-ink/70 leading-relaxed">{description}</p>
         </div>
       </div>
