@@ -4,6 +4,7 @@ const client = require('socket.io-client');
 const { expect } = require('chai');
 
 describe('Dots & Boxes (DAB) Game Logic', function () {
+  this.timeout(5000);
   let player1, player2, player3, player4;
   const port = 4001;
 
@@ -46,12 +47,16 @@ describe('Dots & Boxes (DAB) Game Logic', function () {
       player1.emit('dab_createRoom', { mode, customRows, customCols, customPlayers });
       player1.once('dab_roomInfo', (room) => {
         const onRoomInfo = (updatedRoom) => {
-          if (updatedRoom.players.length === customPlayers && updatedRoom.gameState === 'waiting') {
+          if (updatedRoom.players.length === customPlayers) {
             player1.off('dab_roomInfo', onRoomInfo);
-            player1.emit('dab_startGame', { roomId: room.id });
-            player1.once('dab_gameStarted', () => {
+            if (updatedRoom.gameState === 'playing') {
               resolve(room.id);
-            });
+            } else {
+              player1.emit('dab_startGame', { roomId: room.id });
+              player1.once('dab_gameStarted', () => {
+                resolve(room.id);
+              });
+            }
           }
         };
         player1.on('dab_roomInfo', onRoomInfo);

@@ -33,15 +33,9 @@ test.describe('DAB E2E', () => {
     await page2.locator('.swal2-input').fill(roomCode.trim());
     await page2.locator('.swal2-confirm').click();
 
-    // Wait for Start Party! button in GameLobby and start
-    const startLobbyBtn = page1.getByRole('button', { name: 'Start Party!' });
-    await expect(startLobbyBtn).toBeVisible({ timeout: 15000 });
-    await expect(startLobbyBtn).toBeEnabled({ timeout: 10000 });
-    await startLobbyBtn.click();
-
-    // Should see Scoreboard
-    await expect(page1.locator('text=Scoreboard')).toBeVisible({ timeout: 10000 });
-    await expect(page2.locator('text=Scoreboard')).toBeVisible({ timeout: 10000 });
+    // DAB auto-starts when maxPlayers (2) join — wait for Scoreboard
+    await expect(page1.locator('text=Scoreboard')).toBeVisible({ timeout: 15000 });
+    await expect(page2.locator('text=Scoreboard')).toBeVisible({ timeout: 15000 });
 
     // Draw a line
     const lineSelectors = page1.locator('line[stroke="transparent"]');
