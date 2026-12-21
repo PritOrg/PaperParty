@@ -4,16 +4,16 @@ import GameLobby from '../components/ui/GameLobby';
 import MatchReport from '../components/ui/MatchReport';
 import UndoUI from '../components/ui/UndoUI';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
-import { SketchButton, SketchCard, sketchPopupClass, GameLayout, AvatarReactionBar, LastMoveBadge } from '../components/ui';
+import { SketchButton, SketchCard, GameLayout, AvatarReactionBar, LastMoveBadge } from '../components/ui';
 import { fireMiniCelebration } from '../utils/celebrations';
+import { showSwal, showError, showConfirm } from '../utils/swal';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
-import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trophy, Plus, Minus, RotateCcw, Undo2 } from 'lucide-react';
 import { PlayerAvatar } from '../components/ui/AvatarSelector';
 import useReconnection from '../hooks/useReconnection';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import logger from '../utils/logger';
 import DabPreGame from './DabPreGame';
 
@@ -64,16 +64,8 @@ const DabGame = () => {
   const [playBox] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
   const handleLeave = useCallback(() => {
-    Swal.fire({
-      title: 'Leave Game?',
-      text: 'Are you sure you want to leave?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, leave',
-      cancelButtonText: 'Stay',
-      customClass: { popup: sketchPopupClass },
-    }).then((result) => {
-      if (result.isConfirmed) {
+    showConfirm('Leave Game?', 'Are you sure you want to leave?').then((result) => {
+      if (result) {
         socket.emit('dab_leaveRoom', roomId);
         sessionStorage.removeItem('dab_reconnect');
         clearRoomId(roomId);
@@ -110,6 +102,19 @@ const DabGame = () => {
     [playerName, profile, socket],
   );
 
+  const handleJoinAsSpectator = useCallback(
+    (roomIdValue) => {
+      socket.emit('dab_joinRoom', {
+        roomId: roomIdValue,
+        playerName: profile.name || playerName,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+        asSpectator: true,
+      });
+    },
+    [playerName, profile, socket],
+  );
+
   useReconnection({
     socket,
     gamePrefix: 'dab',
@@ -137,19 +142,18 @@ const DabGame = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       dab_gameStarted: () => {
         logger.socket('⬅️', 'dab_gameStarted');
         setGameState('playing');
         setIsPaused(false);
-        Swal.fire({
+        showSwal({
           title: 'Game Started!',
           text: 'Draw lines to claim boxes!',
           timer: 1500,
           showConfirmButton: false,
-          customClass: { popup: sketchPopupClass },
         });
       },
       dab_gameRestarted: () => {
@@ -162,12 +166,11 @@ const DabGame = () => {
         setScores(Array(players.length).fill(0));
         setLastMove(null);
         setIsPaused(false);
-        Swal.fire({
+        showSwal({
           title: 'Game Restarted',
           text: 'New game starting!',
           timer: 1500,
           showConfirmButton: false,
-          customClass: { popup: sketchPopupClass },
         });
       },
       dab_moveResult: ({
@@ -218,11 +221,10 @@ const DabGame = () => {
         sessionStorage.removeItem('dab_reconnect');
         confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
         if (!winner) {
-          Swal.fire({
+          showSwal({
             title: "It's a Tie!",
             text: 'Multiple players share the top score!',
             icon: 'info',
-            customClass: { popup: sketchPopupClass },
           });
         }
       },
@@ -249,26 +251,24 @@ const DabGame = () => {
     [rows, cols, players, playBox, playLine, roomId],
   );
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       dab_redoResponse: ({ accepted, reason, requesterId, requesterName }) => {
         if (!accepted) {
           setRedoRequest(null);
           if (reason === 'Requester disconnected.') {
-            Swal.fire({
+            showSwal({
               title: 'Redo Failed',
               text: 'The player who requested undo disconnected.',
               icon: 'info',
-              customClass: { popup: sketchPopupClass },
             });
           } else {
             const name = requesterName || players.find((p) => p.id === requesterId)?.name || 'Someone';
-            Swal.fire({
+            showSwal({
               title: 'Undo Denied',
               text: `${name}'s undo request was denied.`,
               icon: 'warning',
-              customClass: { popup: sketchPopupClass },
             });
           }
         } else {
@@ -276,30 +276,26 @@ const DabGame = () => {
         }
       },
       dab_reconnectFailed: ({ reason, roomId }) => {
-        Swal.fire({
-          title: 'Reconnection Failed',
-          text:
-            reason === 'room_not_found'
-              ? 'The room no longer exists.'
-              : reason === 'player_not_found'
-                ? 'Your player session was not found.'
-                : reason === 'game_already_ended'
-                  ? 'The game has ended.'
-                  : 'Could not reconnect to the game.',
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        }).then(() => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
           sessionStorage.removeItem('dab_reconnect');
           clearRoomId(roomId);
           navigate('/');
         });
       },
       server_shutdown: ({ message }) => {
-        Swal.fire({
+        showSwal({
           title: 'Server Shutting Down',
           text: message || 'The server is going down for maintenance.',
           icon: 'info',
-          customClass: { popup: sketchPopupClass },
         }).then(() => {
           sessionStorage.removeItem('dab_reconnect');
           clearRoomId(roomId);
@@ -415,6 +411,7 @@ const DabGame = () => {
         setCustomCols={setCustomCols}
         onStart={handleCreateRoom}
         onJoin={handleJoin}
+        onJoinAsSpectator={handleJoinAsSpectator}
       />
     );
   }
@@ -456,7 +453,7 @@ const DabGame = () => {
   }
 
   return (
-    <GameLayout players={players}>
+    <GameLayout players={players} onRematch={handleRestartGame}>
       <div className="w-full p-4">
         <div className="max-w-6xl mx-auto">
           <div className="mb-4">

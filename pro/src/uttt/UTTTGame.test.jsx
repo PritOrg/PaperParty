@@ -5,6 +5,7 @@ import UTTTGame from './UTTTGame';
 import { GameProvider } from '../context/GameContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -18,6 +19,15 @@ vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
   <ThemeProvider>
@@ -283,6 +293,30 @@ describe('UTTTGame', () => {
 
       const transformSpinner = document.querySelector('.animate-pulse-transform, .animate-move-pop');
       expect(transformSpinner).toBeTruthy();
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when uttt_playerLeft is received', async () => {
+      render(<UTTTGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('uttt_roomInfo');
+      await act(async () => {
+        cb(playingRoomInfo);
+      });
+
+      const playerLeftCb = findEventCb('uttt_playerLeft');
+      await act(async () => {
+        playerLeftCb({ playerId: 'p2' });
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Player Left',
+          text: 'Your opponent has left the game.',
+          icon: 'warning',
+        })
+      );
     });
   });
 });

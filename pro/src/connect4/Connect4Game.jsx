@@ -10,7 +10,7 @@ import LastMoveBadge from '../components/ui/LastMoveBadge';
 import { fireVictoryCelebration } from '../utils/celebrations';
 import { showSwal, showError } from '../utils/swal';
 import { AvatarSelector, AvatarReactionBar } from '../components/ui';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 import useSound from 'use-sound';
 import { ArrowDown, Eye } from 'lucide-react';
@@ -80,7 +80,7 @@ const Connect4Game = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       c4_roomInfo: (data) => {
@@ -246,7 +246,7 @@ const Connect4Game = () => {
     const canPlay = myPlayerIndex === currentTurn && !isSpectator;
 
     return (
-      <GameLayout players={players}>
+      <GameLayout players={players} onRematch={handleRestart}>
         <div className="flex flex-col items-center gap-4 p-4">
           {isSpectator && (
             <div className="sketch-card px-4 py-2 bg-blue-100">

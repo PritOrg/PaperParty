@@ -9,7 +9,7 @@ import ThemeToggle from './ThemeToggle';
 import SoundToggle from './SoundToggle';
 import { PlayerAvatar } from './AvatarSelector';
 
-const GameLayout = ({ players = [], children }) => {
+const GameLayout = ({ players = [], children, onRematch }) => {
   const navigate = useNavigate();
   const { socket, roomId, clearRoomId, gamePrefix, reconnectionState, toggleMute } = useGameContext();
   const [copiedLabel, setCopiedLabel] = useState('');
@@ -90,11 +90,13 @@ const GameLayout = ({ players = [], children }) => {
         handleLeave();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleMute?.();
+      } else if (e.key === 'r' || e.key === 'R') {
+        onRematch?.();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleLeave, toggleMute]);
+  }, [handleLeave, toggleMute, onRematch]);
 
   const handleCopyRoomId = async () => {
     try {

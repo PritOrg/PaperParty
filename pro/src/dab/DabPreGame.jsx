@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
-import { SketchButton, SketchCard, sketchPopupClass, AvatarSelector } from '../components/ui';
-import Swal from 'sweetalert2';
+import { SketchButton, SketchCard, AvatarSelector } from '../components/ui';
+import { showInput } from '../utils/swal';
 
 const DabPreGame = ({
   profile,
@@ -13,6 +13,7 @@ const DabPreGame = ({
   setCustomCols,
   onStart,
   onJoin,
+  onJoinAsSpectator,
 }) => {
   const sizeMap = { classic: 9, extended: 14, marathon: 19 };
   const gameRows = mode === 'custom' ? customRows : sizeMap[mode] || 9;
@@ -23,13 +24,12 @@ const DabPreGame = ({
   }, [gameRows, gameCols, onStart]);
 
   const handleJoin = useCallback(async () => {
-    const { value: joinRoomId } = await Swal.fire({
-      title: 'Join DAB Room',
-      input: 'text',
-      inputPlaceholder: 'Enter Room ID',
-      showCancelButton: true,
-      customClass: { popup: sketchPopupClass },
-    });
+    const joinRoomId = await showInput('Join DAB Room', 'Enter Room ID');
+    if (joinRoomId) onJoin(joinRoomId.trim().toUpperCase());
+  }, [onJoin]);
+
+  const handleJoinAsSpectator = useCallback(async () => {
+    const joinRoomId = await showInput('Join DAB Room as Spectator', 'Enter Room ID');
     if (joinRoomId) onJoin(joinRoomId.trim().toUpperCase());
   }, [onJoin]);
 
@@ -118,6 +118,13 @@ const DabPreGame = ({
             Join Room
           </SketchButton>
         </div>
+        <SketchButton
+          onClick={handleJoinAsSpectator}
+          className="w-full mt-2"
+          style={{ background: '#f0f8ff' }}
+        >
+          Join as Spectator
+        </SketchButton>
       </SketchCard>
     </div>
   );

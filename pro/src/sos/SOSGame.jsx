@@ -10,7 +10,7 @@ import LastMoveBadge from '../components/ui/LastMoveBadge';
 import { fireMiniCelebration, fireVictoryCelebration } from '../utils/celebrations';
 import { showSwal, showError } from '../utils/swal';
 import { AvatarSelector, PreGameHero, AvatarReactionBar } from '../components/ui';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 import useSound from 'use-sound';
 import { Eye } from 'lucide-react';
@@ -76,7 +76,7 @@ const SOSGame = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       sos_roomInfo: (data) => {
@@ -233,7 +233,7 @@ const SOSGame = () => {
   if (roomId && gameState === 'playing') {
     const size = board.length || desiredSize;
     return (
-      <GameLayout players={players}>
+      <GameLayout players={players} onRematch={handleRestart}>
         <div className="flex flex-col items-center gap-4 p-4">
           {isSpectator && (
             <div className="sketch-card px-4 py-2 bg-blue-100">

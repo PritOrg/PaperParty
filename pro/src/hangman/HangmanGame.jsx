@@ -4,7 +4,7 @@ import confetti from 'canvas-confetti';
 import useSound from 'use-sound';
 import { Eye } from 'lucide-react';
 import { useGameContext } from '../context/GameContext';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 import { fireMiniCelebration, fireVictoryCelebration, fireErrorFeedback } from '../utils/celebrations';
 import { showSwal } from '../utils/swal';
@@ -104,7 +104,7 @@ const HangmanGame = () => {
     },
   });
 
-  useSocketListeners(socket, {
+  useSocketLogger(socket, {
     hang_roomInfo: (data) => {
       setRoomId(data.id);
       setPlayers(data.players || []);
@@ -283,7 +283,7 @@ const HangmanGame = () => {
 
   if (roomId && (gameState === 'playing' || gameState === 'paused')) {
     return (
-      <GameLayout players={players}>
+      <GameLayout players={players} onRematch={handleRestart}>
         <div className="flex flex-col items-center gap-4 w-full max-w-2xl">
           {isSpectator && (
             <div className="sketch-card px-4 py-2 bg-blue-100 inline-flex items-center gap-2">

@@ -3,7 +3,6 @@ import { useGameContext } from '../context/GameContext';
 import {
   SketchButton,
   SketchCard,
-  sketchPopupClass,
   GameLayout,
   AvatarSelector,
   AvatarReactionBar,
@@ -11,10 +10,10 @@ import {
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
-import Swal from 'sweetalert2';
+import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckSquare, Square } from 'lucide-react';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 
 const TicTacToe = () => {
@@ -49,19 +48,26 @@ const TicTacToe = () => {
   }, [socket, profile]);
 
   const handleJoinRoom = useCallback(async () => {
-    const { value: joinRoomId } = await Swal.fire({
-      title: 'Join Room',
-      input: 'text',
-      inputPlaceholder: 'Enter Room ID',
-      showCancelButton: true,
-      customClass: { popup: sketchPopupClass },
-    });
+    const joinRoomId = await showInput('Join Room', 'Enter Room ID');
     if (joinRoomId) {
       socket.emit('ttt_joinRoom', {
         roomId: joinRoomId.toUpperCase(),
         playerName: profile.name,
         avatarIcon: profile.avatarIcon,
         color: profile.color,
+      });
+    }
+  }, [socket, profile]);
+
+  const handleJoinAsSpectator = useCallback(async () => {
+    const joinRoomId = await showInput('Join Room as Spectator', 'Enter Room ID');
+    if (joinRoomId) {
+      socket.emit('ttt_joinRoom', {
+        roomId: joinRoomId.toUpperCase(),
+        playerName: profile.name,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+        asSpectator: true,
       });
     }
   }, [socket, profile]);
@@ -80,7 +86,7 @@ const TicTacToe = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       ttt_roomInfo: ({ id, players, gameState, currentTurn, board }) => {
@@ -111,12 +117,11 @@ const TicTacToe = () => {
         setGameState('playing');
         setWinningCells([]);
         setLastMove(null);
-        Swal.fire({
+        showSwal({
           title: 'Game Started!',
           text: 'Make your move!',
           timer: 1500,
           showConfirmButton: false,
-          customClass: { popup: sketchPopupClass },
         });
       },
       ttt_gameRestarted: () => {
@@ -141,44 +146,39 @@ const TicTacToe = () => {
         clearReconnect();
       },
       ttt_playerLeft: () => {
-        Swal.fire({
+        showSwal({
           title: 'Player Left',
           text: 'The opponent has left the party.',
           icon: 'warning',
-          customClass: { popup: sketchPopupClass },
         });
         setGameState('waiting');
         setBoard(Array(9).fill(null));
         setLastMove(null);
       },
       ttt_alert: ({ icon, title, text }) => {
-        Swal.fire({ icon, title, text, customClass: { popup: sketchPopupClass } });
+        showSwal({ icon, title, text });
       },
       ttt_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
-        Swal.fire({
-          title: 'Reconnection Failed',
-          text:
-            reason === 'room_not_found'
-              ? 'The room no longer exists.'
-              : reason === 'player_not_found'
-                ? 'Your player session was not found.'
-                : reason === 'game_already_ended'
-                  ? 'The game has ended.'
-                  : 'Could not reconnect to the game.',
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        }).then(() => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
           clearReconnect();
           clearRoomId(failedRoomId);
           navigate('/');
         });
       },
       server_shutdown: ({ message }) => {
-        Swal.fire({
+        showSwal({
           title: 'Server Shutting Down',
           text: message || 'The server is going down for maintenance.',
           icon: 'info',
-          customClass: { popup: sketchPopupClass },
         }).then(() => {
           clearReconnect();
           clearRoomId(roomId);
@@ -208,16 +208,8 @@ const TicTacToe = () => {
   }, [roomId, socket]);
 
   const handleLeaveRoom = useCallback(async () => {
-    const result = await Swal.fire({
-      title: 'Leave Game?',
-      text: 'Your progress will be lost.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Leave',
-      cancelButtonText: 'Stay',
-      customClass: { popup: sketchPopupClass },
-    });
-    if (!result.isConfirmed) return;
+    const result = await showConfirm('Leave Game?', 'Your progress will be lost.');
+    if (!result) return;
     socket.emit('ttt_leaveRoom', roomId);
     clearReconnect();
     clearRoomId(roomId);
@@ -287,6 +279,9 @@ const TicTacToe = () => {
             <SketchButton onClick={handleCreateRoom}>Create</SketchButton>
             <SketchButton onClick={handleJoinRoom}>Join</SketchButton>
           </div>
+          <SketchButton onClick={handleJoinAsSpectator} className="w-full mt-3" style={{ background: '#f0f8ff' }}>
+            Join as Spectator
+          </SketchButton>
         </SketchCard>
       </div>
     );
@@ -331,7 +326,7 @@ const TicTacToe = () => {
   }
 
   return (
-    <GameLayout players={players}>
+    <GameLayout players={players} onRematch={handleRestartGame}>
       <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-sketch mb-4 sm:mb-8 text-ink">Tic Tac Toe</h1>
 

@@ -12,7 +12,7 @@ import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import { useNavigate } from 'react-router-dom';
 import { Users, Trophy, SwatchBook, Timer } from 'lucide-react';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 import { showSwal, showError, showSuccess, showConfirm, showInput } from '../utils/swal';
 
@@ -68,7 +68,7 @@ const Bingo = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       bingo_roomInfo: ({ id, creator, players, gameState, currentTurn, strikedNumbers }) => {
@@ -287,6 +287,19 @@ const Bingo = () => {
     }
   }, [socket, profile]);
 
+  const handleJoinAsSpectator = useCallback(async () => {
+    const joinRoomId = await showInput('Join Bingo Room as Spectator', 'Enter Room ID');
+    if (joinRoomId) {
+      socket.emit('bingo_joinRoom', {
+        roomId: joinRoomId.toUpperCase(),
+        playerName: profile.name,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+        asSpectator: true,
+      });
+    }
+  }, [socket, profile]);
+
   const handleStartGame = useCallback(() => {
     if (players.length < 2) {
       showSwal({
@@ -333,6 +346,13 @@ const Bingo = () => {
               <SketchButton onClick={handleCreateRoom}>Create Room</SketchButton>
               <SketchButton onClick={handleJoinRoom}>Join Room</SketchButton>
             </div>
+            <SketchButton
+              onClick={handleJoinAsSpectator}
+              className="w-full mt-3"
+              style={{ background: '#f0f8ff' }}
+            >
+              Join as Spectator
+            </SketchButton>
           </SketchCard>
         ) : (
           <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 items-start">

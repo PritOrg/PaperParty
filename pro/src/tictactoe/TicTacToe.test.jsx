@@ -5,7 +5,7 @@ import TicTacToe from './TicTacToe';
 import { GameProvider } from '../context/GameContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
-import { showSwal, showConfirm, showInput } from '../utils/swal';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -24,8 +24,6 @@ vi.mock('../utils/swal', () => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
   showWaiting: vi.fn(),
-  showInput: vi.fn(),
-  showConfirm: vi.fn(),
   showRoomCreated: vi.fn(),
 }));
 

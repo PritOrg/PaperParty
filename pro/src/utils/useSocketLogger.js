@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import logger from './logger';
+import { reportRuntimeError } from './runtimeError';
 
 export const useSocketLogger = (socket, events = {}) => {
   const handlersRef = useRef({});
@@ -11,8 +12,15 @@ export const useSocketLogger = (socket, events = {}) => {
 
     Object.entries(events).forEach(([event, handler]) => {
       const wrappedHandler = (...args) => {
-        logger.socket('⬅️', event, args.length === 1 ? args[0] : args);
-        handler(...args);
+        try {
+          logger.socket('⬅️', event, args.length === 1 ? args[0] : args);
+          const result = handler(...args);
+          if (result && typeof result.then === 'function') {
+            result.catch((error) => reportRuntimeError(`Socket event ${event}`, error));
+          }
+        } catch (error) {
+          reportRuntimeError(`Socket event ${event}`, error);
+        }
       };
 
       wrappedHandlers[event] = wrappedHandler;

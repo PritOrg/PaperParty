@@ -136,6 +136,23 @@ describe('GameLayout', () => {
     expect(Swal.fire).toHaveBeenCalled();
   });
 
+  it('calls onRematch when pressing the R key', async () => {
+    const onRematch = vi.fn();
+    render(
+      <ThemeProvider>
+        <BrowserRouter>
+          <GameContext.Provider value={{ ...baseContextValue }}>
+            <GameLayout onRematch={onRematch}>
+              <div data-testid="game-content">Board</div>
+            </GameLayout>
+          </GameContext.Provider>
+        </BrowserRouter>
+      </ThemeProvider>,
+    );
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(onRematch).toHaveBeenCalledTimes(1);
+  });
+
   it('renders Report player button and opens report modal', async () => {
     const Swal = (await import('sweetalert2')).default;
     renderLayout();

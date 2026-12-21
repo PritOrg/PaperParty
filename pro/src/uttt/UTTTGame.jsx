@@ -3,7 +3,6 @@ import { useGameContext } from '../context/GameContext';
 import {
   SketchButton,
   SketchCard,
-  sketchPopupClass,
   GameLayout,
   AvatarSelector,
   ScoreBoard,
@@ -14,12 +13,12 @@ import {
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
-import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { Users, Trophy, Grid3X3, Sparkles, MapPin } from 'lucide-react';
 import MacroGrid from './components/MacroGrid';
-import useSocketListeners from '../hooks/useSocketListeners';
+import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
+import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 import logger from '../utils/logger';
 
 const PLAYER_COLORS = ['#1a1a2e', '#c73e1d'];
@@ -57,13 +56,7 @@ const UTTTGame = () => {
   }, [socket, profile]);
 
   const handleJoinRoom = useCallback(async () => {
-    const { value: joinRoomId } = await Swal.fire({
-      title: 'Join UTTT Room',
-      input: 'text',
-      inputPlaceholder: 'Enter Room ID',
-      showCancelButton: true,
-      customClass: { popup: sketchPopupClass },
-    });
+    const joinRoomId = await showInput('Join UTTT Room', 'Enter Room ID');
     if (joinRoomId) {
       logger.socket('➡️', 'uttt_joinRoom', { roomId: joinRoomId.toUpperCase() });
       socket.emit('uttt_joinRoom', {
@@ -71,6 +64,20 @@ const UTTTGame = () => {
         playerName: profile.name,
         avatarIcon: profile.avatarIcon,
         color: profile.color,
+      });
+    }
+  }, [socket, profile]);
+
+  const handleJoinAsSpectator = useCallback(async () => {
+    const joinRoomId = await showInput('Join UTTT Room as Spectator', 'Enter Room ID');
+    if (joinRoomId) {
+      logger.socket('➡️', 'uttt_joinRoom', { roomId: joinRoomId.toUpperCase(), asSpectator: true });
+      socket.emit('uttt_joinRoom', {
+        roomId: joinRoomId.toUpperCase(),
+        playerName: profile.name,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+        asSpectator: true,
       });
     }
   }, [socket, profile]);
@@ -97,7 +104,7 @@ const UTTTGame = () => {
     },
   });
 
-  useSocketListeners(
+  useSocketLogger(
     socket,
     {
       uttt_roomInfo: (room) => {
@@ -127,11 +134,10 @@ const UTTTGame = () => {
       },
       uttt_gamePaused: ({ reason }) => {
         logger.socket('⬅️', 'uttt_gamePaused', { reason });
-        Swal.fire({
+        showSwal({
           title: 'Game Paused',
           text: reason,
           icon: 'warning',
-          customClass: { popup: sketchPopupClass },
         });
       },
       uttt_gameState: (room) => {
@@ -163,12 +169,11 @@ const UTTTGame = () => {
         setActiveGrid(null);
         setScores({ X: 0, O: 0 });
         setLastMove(null);
-        Swal.fire({
+        showSwal({
           title: 'Game Started!',
           html: '<div class="font-handwriting">Ultimate Tic-Tac-Toe begins!</div>',
           timer: 1500,
           showConfirmButton: false,
-          customClass: { popup: sketchPopupClass },
         });
       },
       uttt_gameOver: ({ winner, symbol, scores, reason }) => {
@@ -217,12 +222,11 @@ const UTTTGame = () => {
 
         const reasonText =
           reason === 'macro_win' ? ' achieved a Macro Victory!' : ` won by grids (${scores.X} - ${scores.O})!`;
-        Swal.fire({
+        showSwal({
           title: '🏆 Victory! 🏆',
           html: `<div class="font-handwriting text-lg">${winnerName}${reasonText}</div>`,
           icon: 'success',
           confirmButtonText: 'Awesome!',
-          customClass: { popup: sketchPopupClass },
         });
 
         setGameState('ended');
@@ -230,20 +234,14 @@ const UTTTGame = () => {
       },
       uttt_error: ({ message }) => {
         logger.socket('⬅️', 'uttt_error', { message });
-        Swal.fire({
-          title: 'Oops!',
-          text: message,
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        });
+        showError('Oops!', message);
       },
       uttt_playerLeft: ({ playerId }) => {
         logger.socket('⬅️', 'uttt_playerLeft', { playerId });
-        Swal.fire({
+        showSwal({
           title: 'Player Left',
           text: 'Your opponent has left the game.',
           icon: 'warning',
-          customClass: { popup: sketchPopupClass },
         });
         setGameState('waiting');
         setBoard(
@@ -255,38 +253,29 @@ const UTTTGame = () => {
         setActiveGrid(null);
       },
       uttt_alert: ({ icon, title, text }) => {
-        Swal.fire({
-          title,
-          text,
-          icon,
-          customClass: { popup: sketchPopupClass },
-        });
+        showSwal({ icon, title, text });
       },
       uttt_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
-        Swal.fire({
-          title: 'Reconnection Failed',
-          text:
-            reason === 'room_not_found'
-              ? 'The room no longer exists.'
-              : reason === 'player_not_found'
-                ? 'Your player session was not found.'
-                : reason === 'game_already_ended'
-                  ? 'The game has ended.'
-                  : 'Could not reconnect to the game.',
-          icon: 'error',
-          customClass: { popup: sketchPopupClass },
-        }).then(() => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
           clearReconnect();
           clearRoomId(failedRoomId);
           navigate('/');
         });
       },
       server_shutdown: ({ message }) => {
-        Swal.fire({
+        showSwal({
           title: 'Server Shutting Down',
           text: message || 'The server is going down for maintenance.',
           icon: 'info',
-          customClass: { popup: sketchPopupClass },
         }).then(() => {
           clearReconnect();
           clearRoomId(roomId);
@@ -318,20 +307,12 @@ const UTTTGame = () => {
   }, [socket, roomId]);
 
   const handleLeaveRoom = useCallback(async () => {
-    const result = await Swal.fire({
-      title: 'Leave Game?',
-      text: 'Are you sure you want to leave?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, leave',
-      customClass: { popup: sketchPopupClass },
-    });
-    if (result.isConfirmed) {
-      socket.emit('uttt_leaveRoom', roomId);
-      clearReconnect();
-      clearRoomId(roomId);
-      navigate('/');
-    }
+    const result = await showConfirm('Leave Game?', 'Are you sure you want to leave?');
+    if (!result) return;
+    socket.emit('uttt_leaveRoom', roomId);
+    clearReconnect();
+    clearRoomId(roomId);
+    navigate('/');
   }, [roomId, socket, clearReconnect, clearRoomId, navigate]);
 
   const handleRestartGame = useCallback(() => {
@@ -384,7 +365,7 @@ const UTTTGame = () => {
   }
 
   return (
-    <GameLayout players={players}>
+    <GameLayout players={players} onRematch={handleRestartGame}>
       <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
         {/* Title with sketch effect */}
         <div className="text-center mb-3 sm:mb-6">
@@ -431,6 +412,13 @@ const UTTTGame = () => {
                 Join Room
               </SketchButton>
             </div>
+            <SketchButton
+              onClick={handleJoinAsSpectator}
+              className="w-full mt-3"
+              style={{ background: '#f0f8ff' }}
+            >
+              Join as Spectator
+            </SketchButton>
           </SketchCard>
         ) : (
           <div className="w-full max-w-sm sm:max-w-2xl md:max-w-3xl">
