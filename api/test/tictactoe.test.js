@@ -54,7 +54,7 @@ describe('TicTacToe Game Logic', function () {
   });
 
   describe('Join Room', () => {
-    it('should reject join on full room', (done) => {
+    it('should auto-join as spectator when room is full', (done) => {
       player1.emit('ttt_createRoom', { playerName: 'Alice' });
       player1.once('ttt_roomInfo', (room) => {
         player2.emit('ttt_joinRoom', { roomId: room.id, playerName: 'Bob' });
@@ -62,8 +62,9 @@ describe('TicTacToe Game Logic', function () {
           const player3 = client(`http://localhost:${port}`);
           player3.on('connect', () => {
             player3.emit('ttt_joinRoom', { roomId: room.id, playerName: 'Carol' });
-            player3.once('ttt_alert', ({ icon }) => {
-              expect(icon).to.equal('error');
+            player3.once('ttt_roomInfo', (updated) => {
+              expect(updated.players).to.have.lengthOf(2);
+              expect(updated.spectators.some((s) => s.name === 'Carol')).to.be.true;
               player3.disconnect();
               done();
             });

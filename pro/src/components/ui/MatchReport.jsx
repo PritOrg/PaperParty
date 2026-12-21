@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
 import { Trophy, Frown, Award, Users } from 'lucide-react';
 import SketchButton from './SketchButton';
 import SketchCard from './SketchCard';
@@ -32,7 +33,25 @@ const MatchReport = ({ winner, isWinner, stats = {}, scores, onRematch, onNewRoo
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (winner) {
+      try {
+        confetti({
+          particleCount: 110,
+          spread: 85,
+          origin: { y: 0.55 },
+        });
+      } catch (err) {
+        console.warn('MatchReport: confetti unavailable', err);
+      }
+    }
+    return () => {
+      try {
+        confetti?.reset?.();
+      } catch (err) {
+        console.warn('MatchReport: confetti reset skipped', err);
+      }
+    };
+  }, [winner]);
 
   useEffect(() => {
     if (!onRematch) return;

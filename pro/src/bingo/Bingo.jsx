@@ -8,14 +8,14 @@ import {
   AvatarReactionBar,
   LastMoveBadge,
   PreGameHero,
+  MatchReport,
 } from '../components/ui';
 import useSound from 'use-sound';
-import confetti from 'canvas-confetti';
 import { useNavigate } from 'react-router-dom';
-import { Users, Trophy, SwatchBook, Timer } from 'lucide-react';
+import { Users, Trophy, SwatchBook, Timer, Eye } from 'lucide-react';
 import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
-import { showSwal, showError, showSuccess, showConfirm, showInput } from '../utils/swal';
+import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 
 const PLAYER_COLORS = ['#2a2a3e', '#c73e1d', '#2d4a8f', '#2f5233'];
 
@@ -23,6 +23,7 @@ const Bingo = () => {
   const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix, isMuted } = useGameContext();
   const [numbers, setNumbers] = useState(Array.from({ length: 25 }, (_, i) => i + 1));
   const [players, setPlayers] = useState([]);
+  const [spectators, setSpectators] = useState([]);
   const [gameState, setGameState] = useState('waiting');
   const [currentTurn, setCurrentTurn] = useState(null);
   const [isCreator, setIsCreator] = useState(false);
@@ -30,6 +31,7 @@ const Bingo = () => {
   const [turnTimer, setTurnTimer] = useState(30);
   const [lastAction, setLastAction] = useState(null);
   const [lastMarkedIndex, setLastMarkedIndex] = useState(null);
+  const [winnerId, setWinnerId] = useState(null);
   const navigate = useNavigate();
 
   const strikedNumbersRef = useRef([]);
@@ -73,9 +75,10 @@ const Bingo = () => {
   useSocketLogger(
     socket,
     {
-      bingo_roomInfo: ({ id, creator, players, gameState, currentTurn, strikedNumbers }) => {
+      bingo_roomInfo: ({ id, creator, players, spectators: roomSpectators, gameState, currentTurn, strikedNumbers }) => {
         setRoomId(id);
         setPlayers(players);
+        setSpectators(roomSpectators || []);
         setGameState(gameState);
         setCurrentTurn(currentTurn);
         setIsCreator(creator === socket.id);
@@ -135,6 +138,7 @@ const Bingo = () => {
         setStrikedOut('');
         setLastMarkedIndex(null);
         setLastAction(null);
+        setWinnerId(null);
         setNumbers(Array.from({ length: 25 }, (_, i) => i + 1));
       },
       bingo_numberMarked: ({ number, nextTurn, strikedNumbers, markedBy }) => {
@@ -161,15 +165,7 @@ const Bingo = () => {
         }
       },
       bingo_playerWon: ({ winner }) => {
-        const playerColor = players.find((p) => p.id === winner)?.color || '#2a2a3e';
-        confetti({
-          particleCount: 150,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: [playerColor],
-        });
-        const winnerName = players.find((p) => p.id === winner)?.name || 'Someone';
-        showSuccess('BINGO!', `${winnerName} has achieved Bingo!`);
+        setWinnerId(winner);
         setGameState('ended');
         clearReconnect();
       },
@@ -371,10 +367,31 @@ const Bingo = () => {
     );
   }
 
+  const isSpectator = spectators.some((s) => s.id === socket?.id);
+
+  if (gameState === 'ended') {
+    const winnerPlayer = players.find((p) => p.id === winnerId) || (winnerId ? { id: winnerId, name: 'Winner' } : null);
+    return (
+      <MatchReport
+        winner={winnerPlayer}
+        isWinner={Boolean(winnerId && winnerId === socket?.id)}
+        players={players}
+        onRematch={handleRestartGame}
+        onNewRoom={handleLeaveRoom}
+      />
+    );
+  }
+
   return (
     <GameLayout players={players}>
       <div className="flex flex-col items-center justify-center p-4 w-full">
         <h1 className="text-4xl sm:text-5xl font-sketch mb-6 text-ink">Bingo Party</h1>
+        {isSpectator && (
+          <div className="mb-4 sketch-card px-4 py-1.5 bg-blue-100 inline-flex items-center gap-1.5">
+            <Eye size={16} className="text-blue-700" aria-hidden="true" />
+            <span className="paper-font text-blue-700 font-semibold">Spectating</span>
+          </div>
+        )}
         <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 items-start">
             <div className="flex-1 w-full">
               <SketchCard className="p-4 mb-8 flex justify-between items-center">

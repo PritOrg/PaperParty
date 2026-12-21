@@ -189,20 +189,18 @@ describe('Dots & Boxes (DAB) Game Logic', function () {
       });
     });
 
-    it('should reject join to full room', (done) => {
+    it('should auto-join as spectator when room is full', (done) => {
       let timeout = setTimeout(() => done(new Error('timeout')), 1500);
       player1.emit('dab_createRoom', { mode: 'custom', customRows: 3, customCols: 3, customPlayers: 2 });
       player1.once('dab_roomInfo', (room) => {
         player2.emit('dab_joinRoom', { roomId: room.id, playerName: 'Bob' });
-        player2.once('dab_roomInfo', () => {
-          player1.emit('dab_startGame', { roomId: room.id });
-          player1.once('dab_gameStarted', () => {
-            clearTimeout(timeout);
-            player3.emit('dab_joinRoom', { roomId: room.id, playerName: 'Charlie' });
-            player3.once('dab_alert', (data) => {
-              expect(data.icon).to.equal('error');
-              done();
-            });
+        player2.once('dab_gameStarted', () => {
+          clearTimeout(timeout);
+          player3.emit('dab_joinRoom', { roomId: room.id, playerName: 'Charlie' });
+          player3.once('dab_roomInfo', (updated) => {
+            expect(updated.players).to.have.lengthOf(2);
+            expect(updated.spectators.some((s) => s.name === 'Charlie')).to.be.true;
+            done();
           });
         });
       });
@@ -504,19 +502,16 @@ describe('Dots & Boxes (DAB) Game Logic', function () {
       expect(result).to.equal('timeout');
     });
 
-    it('should reject join to room already in progress', (done) => {
+    it('should auto-join as spectator when game is already in progress', (done) => {
       player1.emit('dab_createRoom', { mode: 'custom', customRows: 3, customCols: 3, customPlayers: 2 });
       player1.once('dab_roomInfo', (room) => {
         player2.emit('dab_joinRoom', { roomId: room.id, playerName: 'Bob' });
-        player2.once('dab_roomInfo', () => {
-          player1.emit('dab_startGame', { roomId: room.id });
-          player1.once('dab_gameStarted', () => {
-            player3.emit('dab_joinRoom', { roomId: room.id, playerName: 'Charlie' });
-            player3.once('dab_alert', (data) => {
-              expect(data.icon).to.equal('error');
-              expect(data.text).to.equal('Game already in progress');
-              done();
-            });
+        player2.once('dab_gameStarted', () => {
+          player3.emit('dab_joinRoom', { roomId: room.id, playerName: 'Charlie' });
+          player3.once('dab_roomInfo', (updated) => {
+            expect(updated.players).to.have.lengthOf(2);
+            expect(updated.spectators.some((s) => s.name === 'Charlie')).to.be.true;
+            done();
           });
         });
       });

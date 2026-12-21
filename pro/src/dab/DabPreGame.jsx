@@ -13,7 +13,7 @@ const DabPreGame = ({
   setCustomCols,
   onStart,
   onJoin,
-  onJoinAsSpectator: _onJoinAsSpectator,
+  onJoinAsSpectator,
 }) => {
   const sizeMap = { classic: 9, extended: 14, marathon: 19 };
   const gameRows = mode === 'custom' ? customRows : sizeMap[mode] || 9;
@@ -30,8 +30,12 @@ const DabPreGame = ({
 
   const handleJoinAsSpectator = useCallback(async () => {
     const joinRoomId = await showInput('Join DAB Room as Spectator', 'Enter Room ID');
-    if (joinRoomId) onJoin(joinRoomId.trim().toUpperCase());
-  }, [onJoin]);
+    if (joinRoomId) {
+      const code = joinRoomId.trim().toUpperCase();
+      if (onJoinAsSpectator) onJoinAsSpectator(code);
+      else onJoin(code);
+    }
+  }, [onJoin, onJoinAsSpectator]);
 
   return (
     <PreGameHero title="Dots & Boxes" tagline="Draw lines, claim boxes, and outscore your rivals!" playersLabel="2–4 players">

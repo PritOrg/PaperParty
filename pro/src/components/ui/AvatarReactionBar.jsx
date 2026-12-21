@@ -59,13 +59,13 @@ const AvatarReactionBar = ({ socket, roomId, gamePrefix, players }) => {
 
   return (
     <div
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300 pointer-events-none z-30"
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onTouchStart={() => setVisible(true)}
     >
       <div
-        className={`sketch-card p-2 flex gap-1 transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-60 translate-y-2'}`}
+        className={`sketch-card p-2 flex gap-1 transition-all duration-300 pointer-events-auto ${visible ? 'opacity-100 translate-y-0' : 'opacity-60 translate-y-2'}`}
       >
         {REACTION_ICONS.map((r) => (
           <button
