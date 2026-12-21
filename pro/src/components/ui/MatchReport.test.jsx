@@ -45,4 +45,10 @@ describe('MatchReport', () => {
     fireEvent.keyDown(window, { key: 'r' });
     expect(onRematch).toHaveBeenCalledTimes(1);
   });
+
+  it('renders winner object name safely when isWinner is false', () => {
+    render(<MatchReport winner={{ id: 'p2', name: 'Bob' }} isWinner={false} onRematch={vi.fn()} />);
+    expect(screen.getByText('Bob Wins!')).toBeTruthy();
+    expect(screen.getByText('Rematch')).toBeTruthy();
+  });
 });
