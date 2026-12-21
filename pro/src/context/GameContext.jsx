@@ -45,7 +45,13 @@ export const GameProvider = ({ children }) => {
     const port = import.meta.env.VITE_PORT || 4000;
     const socketUrl =
       import.meta.env.VITE_API_URL || (import.meta.env.PROD ? window.location.origin : `${protocol}//${host}:${port}`);
-    const newSocket = io(socketUrl);
+    const newSocket = io(socketUrl, {
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 10,
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 4000,
+      timeout: 10000,
+    });
     socketRef.current = newSocket;
     setSocket(newSocket);
 
