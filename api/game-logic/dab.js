@@ -129,6 +129,12 @@ class DabManager extends BaseManager {
     });
     this._trackSocket(socket.id, room.id);
 
+    if (room.players.length >= room.maxPlayers) {
+      room.gameState = 'playing';
+      room.currentTurn = 0;
+      this.io.to(room.id).emit(`${this.gamePrefix}_gameStarted`, { firstTurn: room.players[0].id });
+    }
+
     this.sendRoomInfo(room.id);
   }
 
