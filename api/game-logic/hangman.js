@@ -143,6 +143,7 @@ class HangmanManager extends BaseManager {
     if (room.players.length < 2) return;
 
     const customWord = this.sanitizeSecretWord(secretWord);
+    room.isCustomWord = Boolean(customWord);
     if (customWord) {
       room.secretWord = customWord;
       room.hint = typeof hint === 'string' ? hint.trim().slice(0, 60) : '';
@@ -157,8 +158,8 @@ class HangmanManager extends BaseManager {
     room.solved = false;
     room.winner = null;
     room.gameState = 'playing';
-    // Guesser index starts at 1 (non-creator guesses first; if random word, creator can still watch or guessers rotate)
-    room.currentTurn = 1;
+    // Custom word: host (0) is wordmaster so guesser (1) starts. Random word: all players take turns starting at 0.
+    room.currentTurn = room.isCustomWord ? 1 : 0;
 
     this.io.to(sanitizedRoomId).emit(`${this.gamePrefix}_gameStarted`, {
       wordLength: room.secretWord.length,
@@ -168,6 +169,15 @@ class HangmanManager extends BaseManager {
   }
 
   getNextGuesserTurn(room) {
+    if (!room.isCustomWord) {
+      let next = (room.currentTurn + 1) % room.players.length;
+      let attempts = 0;
+      while (!room.players[next]?.connected && attempts < room.players.length) {
+        next = (next + 1) % room.players.length;
+        attempts++;
+      }
+      return next;
+    }
     if (room.players.length <= 2) return 1;
     let next = (room.currentTurn + 1) % room.players.length;
     let attempts = 0;

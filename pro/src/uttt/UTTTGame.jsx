@@ -10,6 +10,7 @@ import {
   AvatarReactionBar,
   MatchReport,
   GameLobby,
+  PreGameHero,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
@@ -364,6 +365,43 @@ const UTTTGame = () => {
     );
   }
 
+  if (!roomId) {
+    return (
+      <PreGameHero
+        title="Ultimate Tic-Tac-Toe"
+        tagline="Win three grids in a row to claim victory!"
+        playersLabel="2 players"
+      >
+        <div className="space-y-4">
+          <input
+            type="text"
+            value={profile.name}
+            onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Enter your name"
+            className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded"
+          />
+          <AvatarSelector
+            avatarIcon={profile.avatarIcon}
+            color={profile.color}
+            onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
+            onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
+          />
+          <div className="flex gap-3 sm:gap-4 flex-col sm:flex-row mt-4">
+            <SketchButton onClick={handleCreateRoom} className="text-sm sm:text-base px-4 sm:px-6 py-2 sm:py-3 flex-1">
+              Create Room
+            </SketchButton>
+            <SketchButton onClick={handleJoinRoom} className="text-sm sm:text-base px-4 sm:px-6 py-2 sm:py-3 flex-1">
+              Join Room
+            </SketchButton>
+          </div>
+          <SketchButton onClick={handleJoinAsSpectator} className="w-full" style={{ background: '#f0f8ff' }}>
+            Join as Spectator
+          </SketchButton>
+        </div>
+      </PreGameHero>
+    );
+  }
+
   return (
     <GameLayout players={players} onRematch={handleRestartGame}>
       <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
@@ -379,49 +417,7 @@ const UTTTGame = () => {
           </p>
         </div>
 
-        {!roomId ? (
-          <SketchCard className="p-6 sm:p-8 max-w-md w-full" style={{ background: '#fffef9' }}>
-            <div className="text-center mb-6">
-              <Sparkles className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 text-ink" />
-              <h2 className="font-sketch text-xl sm:text-2xl text-ink mb-2">Ready to Play?</h2>
-              <p className="font-handwriting text-sm text-gray-600">Create a new game or join an existing one</p>
-            </div>
-
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
-              placeholder="Enter your name"
-              className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded mb-4"
-            />
-            <AvatarSelector
-              avatarIcon={profile.avatarIcon}
-              color={profile.color}
-              onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
-              onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
-            />
-
-            <div className="flex gap-3 sm:gap-4 flex-col sm:flex-row mt-4">
-              <SketchButton
-                onClick={handleCreateRoom}
-                className="text-sm sm:text-base px-4 sm:px-6 py-2 sm:py-3 flex-1"
-              >
-                Create Room
-              </SketchButton>
-              <SketchButton onClick={handleJoinRoom} className="text-sm sm:text-base px-4 sm:px-6 py-2 sm:py-3 flex-1">
-                Join Room
-              </SketchButton>
-            </div>
-            <SketchButton
-              onClick={handleJoinAsSpectator}
-              className="w-full mt-3"
-              style={{ background: '#f0f8ff' }}
-            >
-              Join as Spectator
-            </SketchButton>
-          </SketchCard>
-        ) : (
-          <div className="w-full max-w-sm sm:max-w-2xl md:max-w-3xl">
+        <div className="w-full max-w-sm sm:max-w-2xl md:max-w-3xl">
             {/* Game Info Card */}
             <SketchCard className="p-3 sm:p-4 mb-3 sm:mb-6 flex flex-col gap-3" style={{ background: '#fffef9' }}>
               {/* Room ID and Score */}
@@ -556,7 +552,6 @@ const UTTTGame = () => {
               </div>
             )}
           </div>
-        )}
       </div>
 
       {gameState === 'playing' && (

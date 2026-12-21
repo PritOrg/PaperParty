@@ -43,6 +43,18 @@ const AvatarReactionBar = ({ socket, roomId, gamePrefix, players }) => {
   const handleReaction = (reactionId) => {
     if (!socket || !roomId) return;
     socket.emit('game_reaction', { roomId, reaction: reactionId, gamePrefix });
+    const me = players.find((p) => p.id === socket.id);
+    setRecentReactions((prev) => [
+      ...prev,
+      {
+        playerId: socket.id,
+        reaction: reactionId,
+        timestamp: Date.now(),
+        playerName: me?.name ? `${me.name} (You)` : 'You',
+        avatarIcon: me?.avatarIcon,
+        color: me?.color,
+      },
+    ]);
   };
 
   return (

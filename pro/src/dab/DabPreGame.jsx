@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { SketchButton, SketchCard, AvatarSelector } from '../components/ui';
+import { SketchButton, AvatarSelector, PreGameHero } from '../components/ui';
 import { showInput } from '../utils/swal';
 
 const DabPreGame = ({
@@ -34,14 +34,14 @@ const DabPreGame = ({
   }, [onJoin]);
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-4">
-      <SketchCard className="p-6 max-w-md w-full mb-4">
+    <PreGameHero title="Dots & Boxes" tagline="Draw lines, claim boxes, and outscore your rivals!" playersLabel="2–4 players">
+      <div className="space-y-4">
         <input
           type="text"
           value={profile.name}
           onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
           placeholder="Enter your name"
-          className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded mb-4"
+          className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded"
         />
         <AvatarSelector
           avatarIcon={profile.avatarIcon}
@@ -49,31 +49,32 @@ const DabPreGame = ({
           onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
           onColorChange={(color) => setProfile((prev) => ({ ...prev, color }))}
         />
-      </SketchCard>
 
-      <SketchCard className="p-8 max-w-md w-full space-y-4">
         <div>
-          <p className="paper-font text-sm text-ink/60 mb-2">Game Mode</p>
+          <p className="paper-font text-sm text-ink/70 mb-2">Game Mode</p>
           <div className="grid grid-cols-3 gap-2">
-            <SketchButton onClick={() => setMode('classic')} className={mode === 'classic' ? 'bg-ink text-white' : ''}>
-              Classic
-            </SketchButton>
-            <SketchButton
-              onClick={() => setMode('extended')}
-              className={mode === 'extended' ? 'bg-ink text-white' : ''}
-            >
-              Extended
-            </SketchButton>
-            <SketchButton
-              onClick={() => setMode('marathon')}
-              className={mode === 'marathon' ? 'bg-ink text-white' : ''}
-            >
-              Marathon
-            </SketchButton>
+            {[
+              { id: 'classic', label: 'Classic', sub: '9×9' },
+              { id: 'extended', label: 'Extended', sub: '14×14' },
+              { id: 'marathon', label: 'Marathon', sub: '19×19' },
+            ].map((m) => (
+              <SketchButton
+                key={m.id}
+                onClick={() => setMode(m.id)}
+                aria-pressed={mode === m.id}
+                className="min-h-[48px] flex flex-col items-center justify-center py-2"
+                style={mode === m.id ? { backgroundColor: '#2a2a3e', color: '#fffef9' } : undefined}
+              >
+                <span className="text-sm font-bold leading-tight">{m.label}</span>
+                <span className="text-[11px] opacity-75">{m.sub}</span>
+              </SketchButton>
+            ))}
           </div>
           <SketchButton
             onClick={() => setMode('custom')}
-            className={`w-full mt-2 ${mode === 'custom' ? 'bg-ink text-white' : ''}`}
+            aria-pressed={mode === 'custom'}
+            className="w-full mt-2 min-h-[44px]"
+            style={mode === 'custom' ? { backgroundColor: '#2a2a3e', color: '#fffef9' } : undefined}
           >
             Custom Size
           </SketchButton>
@@ -118,15 +119,11 @@ const DabPreGame = ({
             Join Room
           </SketchButton>
         </div>
-        <SketchButton
-          onClick={handleJoinAsSpectator}
-          className="w-full mt-2"
-          style={{ background: '#f0f8ff' }}
-        >
+        <SketchButton onClick={handleJoinAsSpectator} className="w-full mt-2" style={{ background: '#f0f8ff' }}>
           Join as Spectator
         </SketchButton>
-      </SketchCard>
-    </div>
+      </div>
+    </PreGameHero>
   );
 };
 

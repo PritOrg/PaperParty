@@ -7,12 +7,13 @@ import {
   AvatarSelector,
   AvatarReactionBar,
   LastMoveBadge,
+  PreGameHero,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
 import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square } from 'lucide-react';
 import { useSocketLogger } from '../utils/useSocketLogger';
 import useReconnection from '../hooks/useReconnection';
 
@@ -229,6 +230,7 @@ const TicTacToe = () => {
               aria-label={`Row ${Math.floor(i / 3) + 1}, Column ${(i % 3) + 1}${cell ? `, marked ${cell}` : ', empty'}`}
               className={`
                 aspect-square min-w-[44px] min-h-[44px] text-3xl sm:text-5xl md:text-6xl font-bold
+                border-2 border-ink/30 rounded-xl bg-paper/70 shadow-sm
                 transition-transform duration-150 active:scale-95
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink
                 ${cell ? 'cursor-default' : 'cursor-pointer hover:bg-gray-100'}
@@ -248,18 +250,8 @@ const TicTacToe = () => {
 
   if (!roomId) {
     return (
-      <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-4">
-        <div className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Back to games"
-            className="sketch-button p-2 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-          </button>
-          <h1 className="text-3xl sm:text-5xl font-sketch text-ink">Tic Tac Toe</h1>
-        </div>
-        <SketchCard className="p-6 max-w-md w-full mb-4">
+      <PreGameHero title="Tic Tac Toe" tagline="Classic 3×3 notebook showdown — 3 in a row wins!" playersLabel="2 players">
+        <div className="space-y-4">
           <input
             type="text"
             value={profile.name}
@@ -273,17 +265,19 @@ const TicTacToe = () => {
             onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
             onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
           />
-        </SketchCard>
-        <SketchCard className="p-8 max-w-md w-full">
-          <div className="flex gap-4 justify-center">
-            <SketchButton onClick={handleCreateRoom}>Create</SketchButton>
-            <SketchButton onClick={handleJoinRoom}>Join</SketchButton>
+          <div className="flex gap-3 mt-4">
+            <SketchButton onClick={handleCreateRoom} className="flex-1">
+              Create
+            </SketchButton>
+            <SketchButton onClick={handleJoinRoom} className="flex-1">
+              Join
+            </SketchButton>
           </div>
-          <SketchButton onClick={handleJoinAsSpectator} className="w-full mt-3" style={{ background: '#f0f8ff' }}>
+          <SketchButton onClick={handleJoinAsSpectator} className="w-full" style={{ background: '#f0f8ff' }}>
             Join as Spectator
           </SketchButton>
-        </SketchCard>
-      </div>
+        </div>
+      </PreGameHero>
     );
   }
 

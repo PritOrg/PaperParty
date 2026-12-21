@@ -159,17 +159,13 @@ describe('TicTacToe', () => {
   describe('Avatar Selector', () => {
     it('shows avatar icon selector in the lobby when no room', () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      const avatarButtons = screen
-        .getAllByRole('button')
-        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
+      const avatarButtons = screen.getAllByRole('button', { name: /Select .* avatar/i });
       expect(avatarButtons.length).toBe(12);
     });
 
     it('allows selecting an avatar icon', async () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      const avatarButtons = screen
-        .getAllByRole('button')
-        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
+      const avatarButtons = screen.getAllByRole('button', { name: /Select .* avatar/i });
       await act(async () => {
         fireEvent.click(avatarButtons[1]);
       });

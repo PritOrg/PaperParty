@@ -77,4 +77,27 @@ describe('Hangman Game Logic', function () {
       });
     });
   });
+
+  it('should allow both players to guess in random-word 2-player mode', (done) => {
+    player1.emit('hang_createRoom', { playerName: 'Host' });
+    player1.once('hang_roomInfo', (room) => {
+      const roomId = room.id;
+      player2.emit('hang_joinRoom', { roomId, playerName: 'Guest' });
+      player1.once('hang_roomInfo', () => {
+        player1.emit('hang_startGame', { roomId });
+        player1.once('hang_gameStarted', () => {
+          // Host (index 0) should be able to guess first in random-word mode
+          player1.emit('hang_guessLetter', { roomId, letter: 'Z' });
+          player1.once('hang_letterGuessed', (data) => {
+            expect(data.letter).to.equal('Z');
+            expect(data.playerIndex).to.equal(0);
+            if (!data.hit) {
+              expect(data.currentTurn).to.equal(1);
+            }
+            done();
+          });
+        });
+      });
+    });
+  });
 });

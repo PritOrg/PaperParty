@@ -7,6 +7,7 @@ import {
   AvatarSelector,
   AvatarReactionBar,
   LastMoveBadge,
+  PreGameHero,
 } from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
@@ -28,6 +29,7 @@ const Bingo = () => {
   const [strikedOut, setStrikedOut] = useState('');
   const [turnTimer, setTurnTimer] = useState(30);
   const [lastAction, setLastAction] = useState(null);
+  const [lastMarkedIndex, setLastMarkedIndex] = useState(null);
   const navigate = useNavigate();
 
   const strikedNumbersRef = useRef([]);
@@ -115,6 +117,7 @@ const Bingo = () => {
         setCurrentTurn(firstPlayerId);
         setTurnTimer(30);
         setStrikedOut('');
+        setLastMarkedIndex(null);
 
         if (playerBoards?.[socket.id]) {
           setNumbers(playerBoards[socket.id]);
@@ -130,10 +133,18 @@ const Bingo = () => {
       bingo_gameRestarted: () => {
         setGameState('ready');
         setStrikedOut('');
+        setLastMarkedIndex(null);
+        setLastAction(null);
         setNumbers(Array.from({ length: 25 }, (_, i) => i + 1));
       },
       bingo_numberMarked: ({ number, nextTurn, strikedNumbers, markedBy }) => {
-        setNumbers((prev) => prev.map((n) => (strikedNumbers.includes(n) ? 'X' : n)));
+        setNumbers((prev) => {
+          if (number !== undefined && number !== null) {
+            const idx = prev.findIndex((n) => n === number);
+            if (idx !== -1) setLastMarkedIndex(idx);
+          }
+          return prev.map((n) => (strikedNumbers.includes(n) ? 'X' : n));
+        });
         setCurrentTurn(nextTurn);
         const actor = players.find((p) => p.id === markedBy)?.name || 'Player';
         if (number) {
@@ -312,6 +323,11 @@ const Bingo = () => {
     socket.emit('bingo_startGame', roomId);
   }, [socket, roomId, players.length]);
 
+  const handleRestartGame = useCallback(() => {
+    if (!socket || !roomId) return;
+    socket.emit('bingo_restartGame', roomId);
+  }, [socket, roomId]);
+
   const handleLeaveRoom = useCallback(async () => {
     const result = await showConfirm('Leave Game?', 'Are you sure you want to leave?');
     if (result) {
@@ -322,40 +338,44 @@ const Bingo = () => {
     }
   }, [socket, roomId, clearReconnect, clearRoomId, navigate]);
 
+  if (!roomId) {
+    return (
+      <PreGameHero title="Bingo Party" tagline="Race to cross out 5 lines on your 5×5 card!" playersLabel="2–10 players">
+        <div className="space-y-4">
+          <input
+            type="text"
+            value={profile.name}
+            onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Enter your name"
+            className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded"
+          />
+          <AvatarSelector
+            avatarIcon={profile.avatarIcon}
+            color={profile.color}
+            onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
+            onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
+          />
+          <div className="flex gap-3 mt-4">
+            <SketchButton onClick={handleCreateRoom} className="flex-1">
+              Create Room
+            </SketchButton>
+            <SketchButton onClick={handleJoinRoom} className="flex-1">
+              Join Room
+            </SketchButton>
+          </div>
+          <SketchButton onClick={handleJoinAsSpectator} className="w-full" style={{ background: '#f0f8ff' }}>
+            Join as Spectator
+          </SketchButton>
+        </div>
+      </PreGameHero>
+    );
+  }
+
   return (
     <GameLayout players={players}>
       <div className="flex flex-col items-center justify-center p-4 w-full">
-        <h1 className="text-6xl font-sketch mb-8 text-ink">Bingo Party</h1>
-
-        {!roomId ? (
-          <SketchCard className="p-8 max-w-md w-full">
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
-              placeholder="Enter your name"
-              className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded mb-4"
-            />
-            <AvatarSelector
-              avatarIcon={profile.avatarIcon}
-              color={profile.color}
-              onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
-              onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
-            />
-            <div className="flex gap-4 mt-4">
-              <SketchButton onClick={handleCreateRoom}>Create Room</SketchButton>
-              <SketchButton onClick={handleJoinRoom}>Join Room</SketchButton>
-            </div>
-            <SketchButton
-              onClick={handleJoinAsSpectator}
-              className="w-full mt-3"
-              style={{ background: '#f0f8ff' }}
-            >
-              Join as Spectator
-            </SketchButton>
-          </SketchCard>
-        ) : (
-          <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 items-start">
+        <h1 className="text-4xl sm:text-5xl font-sketch mb-6 text-ink">Bingo Party</h1>
+        <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 items-start">
             <div className="flex-1 w-full">
               <SketchCard className="p-4 mb-8 flex justify-between items-center">
                 <div className="font-handwriting text-ink flex items-center gap-2">
@@ -384,6 +404,7 @@ const Bingo = () => {
                     aria-label={typeof n === 'string' ? `Bingo cell ${i + 1}, marked` : `Mark number ${n}`}
                     className={`min-w-[44px] min-h-[44px] text-xl md:text-3xl font-handwriting flex items-center justify-center transition-all duration-300 rounded-xl
                     ${typeof n === 'string' ? 'bg-green-500 text-white rotate-12 animate-pulse-transform' : 'hover:bg-gray-100 cursor-pointer'}
+                    ${i === lastMarkedIndex ? 'ring-4 ring-[#F59E0B] ring-offset-2 animate-move-pop' : ''}
                     ${gameState === 'playing' && currentTurn === socket?.id && typeof n !== 'string' ? 'ring-2 ring-ink ring-offset-2' : ''}
                     sketch-border`}
                     style={{
@@ -448,6 +469,17 @@ const Bingo = () => {
                 </SketchButton>
               )}
 
+              {gameState === 'ended' && (
+                <div className="flex flex-col gap-2">
+                  <SketchButton onClick={handleRestartGame} className="w-full text-lg py-3">
+                    Rematch
+                  </SketchButton>
+                  <SketchButton onClick={handleLeaveRoom} className="w-full text-sm py-2">
+                    Leave Room
+                  </SketchButton>
+                </div>
+              )}
+
               {gameState === 'playing' && (
                 <SketchCard className="p-6 text-center">
                   <div className="text-sm font-handwriting text-gray-500 mb-1 flex items-center justify-center gap-1">
@@ -469,7 +501,6 @@ const Bingo = () => {
               )}
             </div>
           </div>
-        )}
       </div>
 
       {gameState === 'playing' && (
