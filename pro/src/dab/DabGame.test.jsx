@@ -3,7 +3,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DabGame from './DabGame';
 import { GameProvider } from '../context/GameContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -21,11 +23,22 @@ vi.mock('react-zoom-pan-pinch', () => ({
   TransformWrapper: ({ children }) => children({ zoomIn: vi.fn(), zoomOut: vi.fn(), resetTransform: vi.fn() }),
   TransformComponent: ({ children }) => <>{children}</>,
 }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
-  <GameProvider>
-    <BrowserRouter>{children}</BrowserRouter>
-  </GameProvider>
+  <ThemeProvider>
+    <GameProvider>
+      <BrowserRouter>{children}</BrowserRouter>
+    </GameProvider>
+  </ThemeProvider>
 );
 
 const findEventCb = (event) => {
@@ -66,38 +79,44 @@ describe('DabGame', () => {
   });
 
   describe('Lobby - No Room', () => {
-    it('shows Create Room and Join Room buttons', () => {
+    it('shows Start Game and Join Room buttons', () => {
       render(<DabGame />, { wrapper: Wrapper });
-      expect(screen.getByText('Create Room')).toBeTruthy();
+      expect(screen.getByText('Start Game')).toBeTruthy();
       expect(screen.getByText('Join Room')).toBeTruthy();
     });
 
-    it('emits dab_createRoom when Create Room is clicked', async () => {
+    it('emits dab_createRoom when Start Game is clicked', async () => {
       render(<DabGame />, { wrapper: Wrapper });
       await act(async () => {
-        fireEvent.click(screen.getByText('Create Room'));
+        fireEvent.click(screen.getByText('Start Game'));
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('dab_createRoom', expect.objectContaining({ mode: 'classic' }));
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'dab_createRoom',
+        expect.objectContaining({ mode: 'classic', customRows: 9, customCols: 9 }),
+      );
     });
   });
 
   describe('Mode Selection', () => {
     it('shows Classic, Extended, and Marathon mode buttons', () => {
       render(<DabGame />, { wrapper: Wrapper });
-      expect(screen.getByText('Classic (9×9)')).toBeTruthy();
-      expect(screen.getByText('Extended (14×14)')).toBeTruthy();
-      expect(screen.getByText('Marathon (19×19)')).toBeTruthy();
+      expect(screen.getByText('Classic')).toBeTruthy();
+      expect(screen.getByText('Extended')).toBeTruthy();
+      expect(screen.getByText('Marathon')).toBeTruthy();
     });
 
     it('switches mode when Extended is clicked', async () => {
       render(<DabGame />, { wrapper: Wrapper });
       await act(async () => {
-        fireEvent.click(screen.getByText('Extended (14×14)'));
+        fireEvent.click(screen.getByText('Extended'));
       });
       await act(async () => {
-        fireEvent.click(screen.getByText('Create Room'));
+        fireEvent.click(screen.getByText('Start Game'));
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('dab_createRoom', expect.objectContaining({ mode: 'extended' }));
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'dab_createRoom',
+        expect.objectContaining({ mode: 'extended', customRows: 14, customCols: 14 }),
+      );
     });
   });
 
@@ -110,8 +129,8 @@ describe('DabGame', () => {
         cb(makePlayingRoomInfo());
       });
 
-      expect(screen.getByText(/Alice/)).toBeTruthy();
-      expect(screen.getByText(/Bob/)).toBeTruthy();
+      expect(screen.getAllByText(/Alice/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Bob/).length).toBeGreaterThan(0);
     });
 
     it('shows "Your Turn!" when it is my turn', async () => {
@@ -129,8 +148,9 @@ describe('DabGame', () => {
   describe('Avatar Selector', () => {
     it('shows avatar picker in the lobby', () => {
       render(<DabGame />, { wrapper: Wrapper });
-      expect(screen.getByText('🐼')).toBeTruthy();
-      expect(screen.getByText('🦊')).toBeTruthy();
+      // Avatar selector shows icons in colored circles, not emojis anymore
+      const avatarButtons = screen.getAllByRole('button').filter((b) => b.querySelector('svg'));
+      expect(avatarButtons.length).toBeGreaterThan(0);
     });
   });
 
@@ -148,10 +168,10 @@ describe('DabGame', () => {
         gameOverCb({ winner: 'p1', scores: [5, 3], winners: ['p1'] });
       });
 
-      expect(screen.getByText(/Play Again/)).toBeTruthy();
+      expect(screen.getByText('Rematch')).toBeTruthy();
     });
 
-    it('emits dab_restartGame when Play Again is clicked', async () => {
+    it('emits dab_restartGame when Rematch is clicked', async () => {
       render(<DabGame />, { wrapper: Wrapper });
 
       const cb = findEventCb('dab_roomInfo');
@@ -164,9 +184,9 @@ describe('DabGame', () => {
         gameOverCb({ winner: 'p1', scores: [5, 3], winners: ['p1'] });
       });
 
-      const playAgainBtn = screen.getByText('Play Again');
+      const rematchBtn = screen.getByText('Rematch');
       await act(async () => {
-        fireEvent.click(playAgainBtn);
+        fireEvent.click(rematchBtn);
       });
 
       expect(mockSocket.emit).toHaveBeenCalledWith('dab_restartGame', expect.any(String));
@@ -223,6 +243,31 @@ describe('DabGame', () => {
       });
 
       expect(screen.getByText(/Game Paused/)).toBeTruthy();
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when dab_gameStarted is received', async () => {
+      render(<DabGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('dab_roomInfo');
+      await act(async () => {
+        cb(makePlayingRoomInfo());
+      });
+
+      const gameStartedCb = findEventCb('dab_gameStarted');
+      await act(async () => {
+        gameStartedCb();
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Game Started!',
+          text: 'Draw lines to claim boxes!',
+          timer: 1500,
+          showConfirmButton: false,
+        }),
+      );
     });
   });
 });

@@ -1,19 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useGameContext } from '../context/GameContext';
-import { SketchButton, SketchCard, sketchPopupClass, GameLayout } from '../components/ui';
+import {
+  SketchButton,
+  SketchCard,
+  GameLayout,
+  AvatarSelector,
+  ScoreBoard,
+  LastMoveBadge,
+  AvatarReactionBar,
+  MatchReport,
+  GameLobby,
+} from '../components/ui';
 import useSound from 'use-sound';
 import confetti from 'canvas-confetti';
-import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
-import { Users, Trophy, Grid3X3, Sparkles } from 'lucide-react';
+import { Users, Trophy, Grid3X3, Sparkles, MapPin } from 'lucide-react';
 import MacroGrid from './components/MacroGrid';
+import { useSocketLogger } from '../utils/useSocketLogger';
+import useReconnection from '../hooks/useReconnection';
+import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
 import logger from '../utils/logger';
 
 const PLAYER_COLORS = ['#1a1a2e', '#c73e1d'];
 
 const UTTTGame = () => {
-  const { socket, playerName, roomId, setRoomId, clearRoomId } = useGameContext();
+  const { socket, roomId, setRoomId, clearRoomId, profile, setProfile, setGamePrefix, isMuted } = useGameContext();
   const [players, setPlayers] = useState([]);
+  const [spectators, setSpectators] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(null);
   const [gameState, setGameState] = useState('waiting');
   const [board, setBoard] = useState(
@@ -25,272 +38,334 @@ const UTTTGame = () => {
   const [activeGrid, setActiveGrid] = useState(null);
   const [scores, setScores] = useState({ X: 0, O: 0 });
   const [lastMove, setLastMove] = useState(null);
-  const [, setMySymbol] = useState(null);
+  const [lastAction, setLastAction] = useState(null);
   const [myPlayerIndex, setMyPlayerIndex] = useState(-1);
-  const [, setIsPaused] = useState(false);
   const navigate = useNavigate();
 
-  const [playMove] = useSound('/sounds/move.mp3', { volume: 0.5 });
-  const [playWin] = useSound('/sounds/win.mp3', { volume: 0.7 });
+  const [playMove] = useSound('/sounds/move.wav', { volume: 0.5, soundEnabled: !isMuted });
+  const [playWin] = useSound('/sounds/win.wav', { volume: 0.7, soundEnabled: !isMuted });
 
-  useEffect(() => {
+  const handleCreateRoom = useCallback(() => {
     if (!socket) return;
+    logger.socket('➡️', 'uttt_createRoom', { playerName: profile.name });
+    socket.emit('uttt_createRoom', {
+      playerName: profile.name,
+      avatarIcon: profile.avatarIcon,
+      color: profile.color,
+    });
+  }, [socket, profile]);
 
-    logger.info('UTTT', `Socket connected: ${socket.id}`);
-
-    const saved = sessionStorage.getItem('uttt_reconnect');
-    if (saved && !roomId) {
-      const { roomId: savedRoomId, playerId } = JSON.parse(saved);
-      logger.socket('➡️', 'uttt_reconnect', { roomId: savedRoomId, playerId });
-      socket.emit('uttt_reconnect', { roomId: savedRoomId, playerId });
-    }
-
-    socket.on('uttt_roomInfo', (room) => {
-      logger.socket('⬅️', 'uttt_roomInfo', {
-        roomId: room.id,
-        gameState: room.gameState,
+  const handleJoinRoom = useCallback(async () => {
+    const joinRoomId = await showInput('Join UTTT Room', 'Enter Room ID');
+    if (joinRoomId) {
+      logger.socket('➡️', 'uttt_joinRoom', { roomId: joinRoomId.toUpperCase() });
+      socket.emit('uttt_joinRoom', {
+        roomId: joinRoomId.toUpperCase(),
+        playerName: profile.name,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
       });
+    }
+  }, [socket, profile]);
+
+  const handleJoinAsSpectator = useCallback(async () => {
+    const joinRoomId = await showInput('Join UTTT Room as Spectator', 'Enter Room ID');
+    if (joinRoomId) {
+      logger.socket('➡️', 'uttt_joinRoom', { roomId: joinRoomId.toUpperCase(), asSpectator: true });
+      socket.emit('uttt_joinRoom', {
+        roomId: joinRoomId.toUpperCase(),
+        playerName: profile.name,
+        avatarIcon: profile.avatarIcon,
+        color: profile.color,
+        asSpectator: true,
+      });
+    }
+  }, [socket, profile]);
+
+  const { clearReconnect } = useReconnection({
+    socket,
+    gamePrefix: 'uttt',
+    roomId,
+    onRestore: (room) => {
+      if (!room) return;
       setRoomId(room.id);
-      setPlayers(room.players);
-      setGameState(room.gameState);
+      setPlayers(room.players || []);
+      setGameState(room.gameState || 'waiting');
       setCurrentTurn(room.currentTurn);
       if (room.board) setBoard(room.board);
       if (room.macroBoard) setMacroBoard(room.macroBoard);
       if (room.activeGrid !== undefined) setActiveGrid(room.activeGrid);
       if (room.scores) setScores(room.scores);
       if (room.lastMove) setLastMove(room.lastMove);
-
-      const playerIndex = room.players.findIndex((p) => p.id === socket.id);
+      const playerIndex = room.players.findIndex((p) => p.id === room.currentTurn);
       if (playerIndex !== -1) {
-        setMySymbol(playerIndex === 0 ? 'X' : 'O');
         setMyPlayerIndex(playerIndex);
-        sessionStorage.setItem(
-          'uttt_reconnect',
-          JSON.stringify({
-            roomId: room.id,
-            playerId: room.players[playerIndex].id,
-          }),
+      }
+    },
+  });
+
+  useSocketLogger(
+    socket,
+    {
+      uttt_roomInfo: (room) => {
+        logger.socket('⬅️', 'uttt_roomInfo', { roomId: room.id, gameState: room.gameState });
+        setRoomId(room.id);
+        setPlayers(room.players);
+        setSpectators(room.spectators || []);
+        setGameState(room.gameState);
+        setCurrentTurn(room.currentTurn);
+        if (room.board) setBoard(room.board);
+        if (room.macroBoard) setMacroBoard(room.macroBoard);
+        if (room.activeGrid !== undefined) setActiveGrid(room.activeGrid);
+        if (room.scores) setScores(room.scores);
+        if (room.lastMove) setLastMove(room.lastMove);
+
+        const playerIndex = room.players.findIndex((p) => p.id === socket.id);
+        if (playerIndex !== -1) {
+          setMyPlayerIndex(playerIndex);
+          sessionStorage.setItem(
+            'uttt_reconnect',
+            JSON.stringify({
+              roomId: room.id,
+              playerId: room.players[playerIndex].id,
+            }),
+          );
+        }
+      },
+      uttt_gamePaused: ({ reason }) => {
+        logger.socket('⬅️', 'uttt_gamePaused', { reason });
+        showSwal({
+          title: 'Game Paused',
+          text: reason,
+          icon: 'warning',
+        });
+      },
+      uttt_gameState: (room) => {
+        logger.socket('⬅️', 'uttt_gameState', { gameState: room.gameState });
+        setGameState(room.gameState);
+        setCurrentTurn(room.currentTurn);
+        setBoard(room.board);
+        setMacroBoard(room.macroBoard);
+        setActiveGrid(room.activeGrid);
+        setScores(room.scores);
+        setLastMove(room.lastMove);
+        if (room.lastMove) {
+          const prevPlayer = players.find((p) => p.id !== room.currentTurn)?.name || 'Player';
+          setLastAction({
+            playerName: prevPlayer,
+            action: `played grid ${room.lastMove.gridIndex + 1}, cell ${room.lastMove.squareIndex + 1}`,
+          });
+        }
+      },
+      uttt_gameStarted: () => {
+        logger.socket('⬅️', 'uttt_gameStarted', 'Game started!');
+        setGameState('playing');
+        setBoard(
+          Array(9)
+            .fill(null)
+            .map(() => Array(9).fill(null)),
         );
-      }
-    });
-
-    socket.on('uttt_gamePaused', ({ reason }) => {
-      logger.socket('⬅️', 'uttt_gamePaused', { reason });
-      setIsPaused(true);
-      Swal.fire({
-        title: 'Game Paused',
-        text: reason,
-        icon: 'warning',
-        customClass: { popup: sketchPopupClass },
-      });
-    });
-
-    socket.on('uttt_gameState', (room) => {
-      logger.socket('⬅️', 'uttt_gameState', {
-        gameState: room.gameState,
-        currentTurn: room.currentTurn,
-        activeGrid: room.activeGrid,
-        scores: room.scores,
-      });
-      setGameState(room.gameState);
-      setCurrentTurn(room.currentTurn);
-      setBoard(room.board);
-      setMacroBoard(room.macroBoard);
-      setActiveGrid(room.activeGrid);
-      setScores(room.scores);
-      setLastMove(room.lastMove);
-    });
-
-    socket.on('uttt_gameStarted', () => {
-      logger.socket('⬅️', 'uttt_gameStarted', 'Game started!');
-      setGameState('playing');
-      setBoard(
-        Array(9)
-          .fill(null)
-          .map(() => Array(9).fill(null)),
-      );
-      setMacroBoard(Array(9).fill(null));
-      setActiveGrid(null);
-      setScores({ X: 0, O: 0 });
-      setLastMove(null);
-      Swal.fire({
-        title: 'Game Started!',
-        html: '<div class="font-handwriting">Ultimate Tic-Tac-Toe begins!</div>',
-        timer: 1500,
-        showConfirmButton: false,
-        customClass: { popup: sketchPopupClass },
-      });
-    });
-
-    socket.on('uttt_gameOver', ({ winner, symbol, scores, reason }) => {
-      logger.socket('⬅️', 'uttt_gameOver', { winner, symbol, scores, reason });
-      playWin();
-
-      // Epic confetti for macro win
-      if (reason === 'macro_win') {
-        confetti({
-          particleCount: 150,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ['#1a1a2e', '#c73e1d', '#2d4a8f'],
+        setMacroBoard(Array(9).fill(null));
+        setActiveGrid(null);
+        setScores({ X: 0, O: 0 });
+        setLastMove(null);
+        showSwal({
+          title: 'Game Started!',
+          html: '<div class="font-handwriting">Ultimate Tic-Tac-Toe begins!</div>',
+          timer: 1500,
+          showConfirmButton: false,
         });
-        setTimeout(() => {
+      },
+      uttt_gameOver: ({ winner, symbol, scores, reason }) => {
+        logger.socket('⬅️', 'uttt_gameOver', { winner, symbol, scores, reason });
+        playWin();
+
+        if (reason === 'macro_win') {
+          confetti({
+            particleCount: 150,
+            spread: 80,
+            origin: { y: 0.6 },
+            colors: ['#1a1a2e', '#c73e1d', '#2d4a8f'],
+          });
+          setTimeout(() => {
+            confetti({
+              particleCount: 100,
+              angle: 60,
+              spread: 55,
+              origin: { x: 0 },
+            });
+          }, 250);
+          setTimeout(() => {
+            confetti({
+              particleCount: 100,
+              angle: 120,
+              spread: 55,
+              origin: { x: 1 },
+            });
+          }, 400);
+        } else {
           confetti({
             particleCount: 100,
-            angle: 60,
-            spread: 55,
-            origin: { x: 0 },
+            spread: 70,
+            origin: { y: 0.6 },
           });
-        }, 250);
-        setTimeout(() => {
-          confetti({
-            particleCount: 100,
-            angle: 120,
-            spread: 55,
-            origin: { x: 1 },
-          });
-        }, 400);
-      } else {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
+        }
+
+        let winnerName;
+        if (reason === 'tiebreaker' && scores.X === scores.O) {
+          winnerName = "No one - it's a tie!";
+        } else if (winner) {
+          winnerName = players.find((p) => p.id === winner)?.name || 'Someone';
+        } else {
+          winnerName = symbol || 'Someone';
+        }
+
+        const reasonText =
+          reason === 'macro_win' ? ' achieved a Macro Victory!' : ` won by grids (${scores.X} - ${scores.O})!`;
+        showSwal({
+          title: '🏆 Victory! 🏆',
+          html: `<div class="font-handwriting text-lg">${winnerName}${reasonText}</div>`,
+          icon: 'success',
+          confirmButtonText: 'Awesome!',
         });
+
+        setGameState('ended');
+        clearReconnect();
+      },
+      uttt_error: ({ message }) => {
+        logger.socket('⬅️', 'uttt_error', { message });
+        showError('Oops!', message);
+      },
+      uttt_playerLeft: ({ playerId }) => {
+        logger.socket('⬅️', 'uttt_playerLeft', { playerId });
+        showSwal({
+          title: 'Player Left',
+          text: 'Your opponent has left the game.',
+          icon: 'warning',
+        });
+        setGameState('waiting');
+        setBoard(
+          Array(9)
+            .fill(null)
+            .map(() => Array(9).fill(null)),
+        );
+        setMacroBoard(Array(9).fill(null));
+        setActiveGrid(null);
+      },
+      uttt_alert: ({ icon, title, text }) => {
+        showSwal({ icon, title, text });
+      },
+      uttt_reconnectFailed: ({ reason, roomId: failedRoomId }) => {
+        showError(
+          'Reconnection Failed',
+          reason === 'room_not_found'
+            ? 'The room no longer exists.'
+            : reason === 'player_not_found'
+              ? 'Your player session was not found.'
+              : reason === 'game_already_ended'
+                ? 'The game has ended.'
+                : 'Could not reconnect to the game.',
+        ).then(() => {
+          clearReconnect();
+          clearRoomId(failedRoomId);
+          navigate('/');
+        });
+      },
+      server_shutdown: ({ message }) => {
+        showSwal({
+          title: 'Server Shutting Down',
+          text: message || 'The server is going down for maintenance.',
+          icon: 'info',
+        }).then(() => {
+          clearReconnect();
+          clearRoomId(roomId);
+          navigate('/');
+        });
+      },
+    },
+    [clearRoomId, clearReconnect, navigate, playWin, players, roomId, setRoomId],
+  );
+
+  const handleCellClick = useCallback(
+    (gridIndex, squareIndex) => {
+      if (gameState === 'playing' && currentTurn === socket?.id) {
+        if (activeGrid !== null && activeGrid !== gridIndex) return;
+        if (board[gridIndex][squareIndex] !== null) return;
+
+        playMove();
+        logger.socket('➡️', 'uttt_makeMove', { roomId, gridIndex, squareIndex });
+        socket.emit('uttt_makeMove', { roomId, gridIndex, squareIndex });
       }
+    },
+    [gameState, currentTurn, socket, activeGrid, board, playMove, roomId],
+  );
 
-      let winnerName;
-      if (reason === 'tiebreaker' && scores.X === scores.O) {
-        winnerName = "No one - it's a tie!";
-      } else if (winner) {
-        winnerName = players.find((p) => p.id === winner)?.name || 'Someone';
-      } else {
-        winnerName = symbol || 'Someone';
-      }
+  const handleStartGame = useCallback(() => {
+    if (!socket || !roomId) return;
+    logger.socket('➡️', 'uttt_startGame', { roomId });
+    socket.emit('uttt_startGame', roomId);
+  }, [socket, roomId]);
 
-      const reasonText =
-        reason === 'macro_win' ? ' achieved a Macro Victory!' : ` won by grids (${scores.X} - ${scores.O})!`;
+  const handleLeaveRoom = useCallback(async () => {
+    const result = await showConfirm('Leave Game?', 'Are you sure you want to leave?');
+    if (!result) return;
+    socket.emit('uttt_leaveRoom', roomId);
+    clearReconnect();
+    clearRoomId(roomId);
+    navigate('/');
+  }, [roomId, socket, clearReconnect, clearRoomId, navigate]);
 
-      Swal.fire({
-        title: '🏆 Victory! 🏆',
-        html: `<div class="font-handwriting text-lg">${winnerName}${reasonText}</div>`,
-        icon: 'success',
-        confirmButtonText: 'Awesome!',
-        customClass: { popup: sketchPopupClass },
-      });
-
-      setGameState('ended');
-      sessionStorage.removeItem('uttt_reconnect');
-    });
-
-    socket.on('uttt_error', ({ message }) => {
-      logger.socket('⬅️', 'uttt_error', { message });
-      Swal.fire({
-        title: 'Oops!',
-        text: message,
-        icon: 'error',
-        customClass: { popup: sketchPopupClass },
-      });
-    });
-
-    socket.on('uttt_playerLeft', ({ playerId }) => {
-      logger.socket('⬅️', 'uttt_playerLeft', { playerId });
-      Swal.fire({
-        title: 'Player Left',
-        text: 'Your opponent has left the game.',
-        icon: 'warning',
-        customClass: { popup: sketchPopupClass },
-      });
-      setGameState('waiting');
-      setBoard(
-        Array(9)
-          .fill(null)
-          .map(() => Array(9).fill(null)),
-      );
-      setMacroBoard(Array(9).fill(null));
-      setActiveGrid(null);
-    });
-
-    socket.on('uttt_alert', ({ icon, title, text }) => {
-      Swal.fire({
-        title,
-        text,
-        icon,
-        customClass: { popup: sketchPopupClass },
-      });
-    });
-
-    return () => {
-      socket.off('uttt_roomInfo');
-      socket.off('uttt_gameStarted');
-      socket.off('uttt_gameOver');
-      socket.off('uttt_error');
-      socket.off('uttt_playerLeft');
-      socket.off('uttt_gamePaused');
-      socket.off('uttt_alert');
-    };
-  }, [socket, players, setRoomId, playWin]);
-
-  const handleCellClick = (gridIndex, squareIndex) => {
-    if (gameState === 'playing' && currentTurn === socket?.id) {
-      if (activeGrid !== null && activeGrid !== gridIndex) return;
-      if (board[gridIndex][squareIndex] !== null) return;
-
-      playMove();
-      logger.socket('➡️', 'uttt_makeMove', { roomId, gridIndex, squareIndex });
-      socket.emit('uttt_makeMove', { roomId, gridIndex, squareIndex });
-    }
-  };
-
-  const handleCreateRoom = () => {
-    logger.socket('➡️', 'uttt_createRoom', { playerName });
-    socket.emit('uttt_createRoom', playerName);
-  };
-
-  const handleJoinRoom = async () => {
-    const { value: joinRoomId } = await Swal.fire({
-      title: 'Join UTTT Room',
-      input: 'text',
-      inputPlaceholder: 'Enter Room ID',
-      showCancelButton: true,
-      customClass: { popup: sketchPopupClass },
-    });
-    if (joinRoomId) {
-      logger.socket('➡️', 'uttt_joinRoom', {
-        roomId: joinRoomId.toUpperCase(),
-        playerName,
-      });
-      socket.emit('uttt_joinRoom', {
-        roomId: joinRoomId.toUpperCase(),
-        playerName,
-      });
-    }
-  };
-
-  const handleRestartGame = () => {
+  const handleRestartGame = useCallback(() => {
     logger.socket('➡️', 'uttt_restartGame', { roomId });
     socket.emit('uttt_restartGame', roomId);
-  };
+  }, [roomId, socket]);
 
-  const handleLeaveRoom = () => {
-    Swal.fire({
-      title: 'Leave Game?',
-      text: 'Are you sure you want to leave?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, leave',
-      customClass: { popup: sketchPopupClass },
-    }).then((result) => {
-      if (result.isConfirmed) {
-        socket.emit('uttt_leaveRoom', roomId);
-        sessionStorage.removeItem('uttt_reconnect');
-        clearRoomId(roomId);
-        navigate('/');
-      }
-    });
-  };
+  useEffect(() => {
+    if (!socket) return;
+    setGamePrefix('uttt');
+    logger.info('UTTT', `Socket connected: ${socket.id}`);
+  }, [socket, setGamePrefix]);
+
+  const isHost = players[0]?.id === socket?.id;
+
+  if (gameState === 'ended') {
+    const scoresList = [
+      { name: players[0]?.name || 'Player 1', score: scores.X || 0 },
+      { name: players[1]?.name || 'Player 2', score: scores.O || 0 },
+    ];
+    return (
+      <MatchReport
+        winner={null}
+        isWinner={false}
+        scores={scoresList}
+        players={players}
+        onRematch={handleRestartGame}
+        onNewRoom={handleLeaveRoom}
+      />
+    );
+  }
+
+  if (roomId && gameState === 'waiting') {
+    return (
+      <GameLobby
+        gameName="Ultimate Tic-Tac-Toe"
+        roomId={roomId}
+        players={players}
+        spectators={spectators || []}
+        isHost={!!isHost}
+        minPlayers={2}
+        onStart={handleStartGame}
+        onLeave={handleLeaveRoom}
+        showJoinInput
+        startLabel="Start Game"
+        profile={profile}
+        onProfileChange={(next) => setProfile(next)}
+      />
+    );
+  }
 
   return (
-    <GameLayout socket={socket} roomId={roomId} gamePrefix="uttt" players={players}>
+    <GameLayout players={players} onRematch={handleRestartGame}>
       <div className="flex flex-col items-center justify-center p-2 sm:p-4 w-full">
         {/* Title with sketch effect */}
         <div className="text-center mb-3 sm:mb-6">
@@ -311,7 +386,22 @@ const UTTTGame = () => {
               <h2 className="font-sketch text-xl sm:text-2xl text-ink mb-2">Ready to Play?</h2>
               <p className="font-handwriting text-sm text-gray-600">Create a new game or join an existing one</p>
             </div>
-            <div className="flex gap-3 sm:gap-4 flex-col sm:flex-row">
+
+            <input
+              type="text"
+              value={profile.name}
+              onChange={(e) => setProfile((prev) => ({ ...prev, name: e.target.value }))}
+              placeholder="Enter your name"
+              className="w-full sketch-border font-handwriting text-ink px-3 py-2 rounded mb-4"
+            />
+            <AvatarSelector
+              avatarIcon={profile.avatarIcon}
+              color={profile.color}
+              onAvatarChange={(icon) => setProfile((prev) => ({ ...prev, avatarIcon: icon }))}
+              onColorChange={(c) => setProfile((prev) => ({ ...prev, color: c }))}
+            />
+
+            <div className="flex gap-3 sm:gap-4 flex-col sm:flex-row mt-4">
               <SketchButton
                 onClick={handleCreateRoom}
                 className="text-sm sm:text-base px-4 sm:px-6 py-2 sm:py-3 flex-1"
@@ -322,6 +412,13 @@ const UTTTGame = () => {
                 Join Room
               </SketchButton>
             </div>
+            <SketchButton
+              onClick={handleJoinAsSpectator}
+              className="w-full mt-3"
+              style={{ background: '#f0f8ff' }}
+            >
+              Join as Spectator
+            </SketchButton>
           </SketchCard>
         ) : (
           <div className="w-full max-w-sm sm:max-w-2xl md:max-w-3xl">
@@ -366,7 +463,9 @@ const UTTTGame = () => {
                       borderColor: p.id === currentTurn ? PLAYER_COLORS[i] : undefined,
                     }}
                   >
-                    {p.id === currentTurn && <Sparkles size={12} className="sm:w-4 text-yellow-500 animate-pulse" />}
+                    {p.id === currentTurn && (
+                      <Sparkles size={12} className="sm:w-4 text-yellow-500 animate-pulse-transform" />
+                    )}
                     <span
                       className="font-bold font-handwriting text-xs sm:text-base"
                       style={{ color: PLAYER_COLORS[i] }}
@@ -383,7 +482,8 @@ const UTTTGame = () => {
             </SketchCard>
 
             {/* Game Board */}
-            <div className="mb-4 sm:mb-6">
+            <div className="mb-4 sm:mb-6 flex flex-col items-center gap-3">
+              {lastAction && <LastMoveBadge playerName={lastAction.playerName} action={lastAction.action} />}
               <MacroGrid
                 board={board}
                 macroBoard={macroBoard}
@@ -393,18 +493,30 @@ const UTTTGame = () => {
               />
             </div>
 
+            {/* ScoreBoard */}
+            <div className="mb-4">
+              <ScoreBoard
+                players={players}
+                scores={{ X: scores.X || 0, O: scores.O || 0 }}
+                currentTurn={currentTurn}
+                myPlayerIndex={myPlayerIndex}
+                lastMove={lastMove}
+                orientation="horizontal"
+              />
+            </div>
+
             {/* Game Status */}
             <div className="text-center font-handwriting text-sm sm:text-lg text-ink flex flex-col items-center gap-3">
               {gameState === 'playing' ? (
                 currentTurn === socket?.id ? (
-                  <div className="flex items-center gap-2 sm:gap-3 text-ink animate-pulse bg-white/80 px-4 sm:px-6 py-2 sm:py-3 rounded-xl border-2 border-ink shadow-lg">
+                  <div className="flex items-center gap-2 sm:gap-3 text-ink animate-pulse-transform bg-white/80 px-4 sm:px-6 py-2 sm:py-3 rounded-xl border-2 border-ink shadow-lg">
                     <Trophy size={20} className="sm:w-6 text-yellow-500" />
                     <span className="font-sketch text-base sm:text-xl">Your Turn!</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 bg-white/50 px-4 sm:px-6 py-2 sm:py-3 rounded-xl border border-gray-300/30">
                     <div className="flex items-center gap-2 text-ink">
-                      <div className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-ink border-t-transparent rounded-full animate-pulse-transform" />
                       <span className="hidden sm:inline">
                         Waiting for {players.find((p) => p.id === currentTurn)?.name || 'opponent'}
                         ...
@@ -438,13 +550,18 @@ const UTTTGame = () => {
 
             {/* Grid hint */}
             {activeGrid !== null && gameState === 'playing' && (
-              <div className="text-center mt-4 font-handwriting text-xs sm:text-sm text-gray-600 bg-blue-50 px-4 py-2 rounded-lg border border-blue-200/50">
-                📍 You must play in grid {activeGrid + 1}
+              <div className="text-center mt-4 font-handwriting text-xs sm:text-sm text-gray-600 bg-blue-50 px-4 py-2 rounded-lg border border-blue-200/50 inline-flex items-center justify-center gap-1.5">
+                <MapPin size={14} aria-hidden="true" />
+                <span>You must play in grid {activeGrid + 1}</span>
               </div>
             )}
           </div>
         )}
       </div>
+
+      {gameState === 'playing' && (
+        <AvatarReactionBar socket={socket} roomId={roomId} gamePrefix="uttt" players={players} />
+      )}
     </GameLayout>
   );
 };

@@ -38,4 +38,11 @@ describe('MatchReport', () => {
     render(<MatchReport winner="Alice" isWinner={true} />);
     expect(screen.queryByText('Rematch')).toBeNull();
   });
+
+  it('calls onRematch when pressing the R key', () => {
+    const onRematch = vi.fn();
+    render(<MatchReport winner="Alice" isWinner={true} onRematch={onRematch} />);
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(onRematch).toHaveBeenCalledTimes(1);
+  });
 });

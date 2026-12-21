@@ -178,8 +178,10 @@ describe('Bingo Game Logic', function () {
             let idx = 0;
             const allNumbers = Array.from({ length: 25 }, (_, i) => i + 1);
 
-            player1.once('bingo_playerWon', (winnerId) => {
-              expect(winnerId).to.be.oneOf([player1.id, player2.id]);
+            let timeout = setTimeout(() => done(new Error('timeout')), 5000);
+            player1.once('bingo_playerWon', ({ winner }) => {
+              clearTimeout(timeout);
+              expect(winner).to.be.oneOf([player1.id, player2.id]);
               done();
             });
 
@@ -206,7 +208,6 @@ describe('Bingo Game Logic', function () {
                 player2.once('bingo_nextTurn', markAllNumbers);
               }
             };
-
             markAllNumbers();
           });
         });
@@ -268,9 +269,8 @@ describe('Bingo Game Logic', function () {
 
         player2.once('bingo_roomInfo', () => {
           setTimeout(() => {
-            player1.once('bingo_playerLeft', (leftPlayerId) => {
-              // Check that some player left (not undefined/null)
-              expect(leftPlayerId).to.be.a('string');
+            player1.once('bingo_playerLeft', ({ playerId }) => {
+              expect(playerId).to.be.a('string');
               done();
             });
             player2.disconnect();

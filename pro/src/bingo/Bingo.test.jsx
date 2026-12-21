@@ -3,7 +3,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Bingo from './Bingo';
 import { GameProvider } from '../context/GameContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'mock-id',
@@ -17,11 +19,22 @@ vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
-  <GameProvider>
-    <BrowserRouter>{children}</BrowserRouter>
-  </GameProvider>
+  <ThemeProvider>
+    <GameProvider>
+      <BrowserRouter>{children}</BrowserRouter>
+    </GameProvider>
+  </ThemeProvider>
 );
 
 const findEventCb = (event) => {
@@ -187,6 +200,25 @@ describe('Bingo', () => {
 
       const stars = screen.getAllByText('★');
       expect(stars.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when bingo_gamePaused is received', async () => {
+      render(<Bingo />, { wrapper: Wrapper });
+
+      const cb = findEventCb('bingo_gamePaused');
+      await act(async () => {
+        cb({ reason: 'Opponent disconnected' });
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Game Paused',
+          text: 'Opponent disconnected',
+          icon: 'warning',
+        })
+      );
     });
   });
 });

@@ -12,7 +12,7 @@ describe('TurnIndicator', () => {
   it('shows pulse animation when it is my turn', () => {
     render(<TurnIndicator playerName="Bob" isActive={true} isMyTurn={true} />);
     const avatar = screen.getByText('Bo');
-    expect(avatar).toHaveClass('animate-pulse');
+    expect(avatar).toHaveClass('animate-pulse-transform');
   });
 
   it('does not show pulse when not my turn', () => {

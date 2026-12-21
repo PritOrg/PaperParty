@@ -3,7 +3,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TicTacToe from './TicTacToe';
 import { GameProvider } from '../context/GameContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -15,13 +17,22 @@ const mockSocket = {
 
 vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('canvas-confetti', () => ({ default: Object.assign(vi.fn(), { reset: vi.fn() }) }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
-  <GameProvider>
-    <BrowserRouter>{children}</BrowserRouter>
-  </GameProvider>
+  <ThemeProvider>
+    <GameProvider>
+      <BrowserRouter>{children}</BrowserRouter>
+    </GameProvider>
+  </ThemeProvider>
 );
 
 const findEventCb = (event) => {
@@ -32,8 +43,8 @@ const findEventCb = (event) => {
 const playingRoomInfo = {
   id: 'TTT01',
   players: [
-    { id: 'p1', name: 'Alice', connected: true },
-    { id: 'p2', name: 'Bob', connected: true },
+    { id: 'p1', name: 'Alice', connected: true, avatarIcon: 'cat', color: '#2a2a3e' },
+    { id: 'p2', name: 'Bob', connected: true, avatarIcon: 'dog', color: '#c73e1d' },
   ],
   gameState: 'playing',
   currentTurn: 'p1',
@@ -58,7 +69,10 @@ describe('TicTacToe', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('Create'));
       });
-      expect(mockSocket.emit).toHaveBeenCalledWith('ttt_createRoom', expect.any(String));
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'ttt_createRoom',
+        expect.objectContaining({ playerName: expect.any(String) }),
+      );
     });
   });
 
@@ -74,7 +88,7 @@ describe('TicTacToe', () => {
       expect(screen.getByText('Your turn!')).toBeTruthy();
     });
 
-    it('shows player initials in nav', async () => {
+    it('shows player names and avatars in nav', async () => {
       render(<TicTacToe />, { wrapper: Wrapper });
 
       const cb = findEventCb('ttt_roomInfo');
@@ -82,8 +96,8 @@ describe('TicTacToe', () => {
         cb(playingRoomInfo);
       });
 
-      expect(screen.getByText('Al')).toBeTruthy();
-      expect(screen.getByText('Bo')).toBeTruthy();
+      expect(screen.getByText('Alice')).toBeTruthy();
+      expect(screen.getByText('Bob')).toBeTruthy();
     });
 
     it('shows Rematch button when game ends with win', async () => {
@@ -128,6 +142,8 @@ describe('TicTacToe', () => {
         cb(playingRoomInfo);
       });
 
+      await screen.findByText('Your turn!');
+
       const boardGrid = container.querySelector('.grid.grid-cols-3');
       expect(boardGrid).toBeTruthy();
       const cells = boardGrid.querySelectorAll('button');
@@ -141,19 +157,47 @@ describe('TicTacToe', () => {
   });
 
   describe('Avatar Selector', () => {
-    it('shows avatar picker in the lobby when no room', () => {
+    it('shows avatar icon selector in the lobby when no room', () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      expect(screen.getByText('🐼')).toBeTruthy();
-      expect(screen.getByText('🦊')).toBeTruthy();
+      const avatarButtons = screen
+        .getAllByRole('button')
+        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
+      expect(avatarButtons.length).toBe(12);
     });
 
-    it('allows selecting an avatar', async () => {
+    it('allows selecting an avatar icon', async () => {
       render(<TicTacToe />, { wrapper: Wrapper });
-      const fox = screen.getByText('🦊');
+      const avatarButtons = screen
+        .getAllByRole('button')
+        .filter((b) => b.querySelector('svg') && b.getAttribute('aria-label') !== 'Back to games');
       await act(async () => {
-        fireEvent.click(fox);
+        fireEvent.click(avatarButtons[1]);
       });
-      expect(fox.closest('button')).toHaveClass('border-ink');
+      expect(avatarButtons[1].className).toContain('border-ink');
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when ttt_playerLeft is received', async () => {
+      render(<TicTacToe />, { wrapper: Wrapper });
+
+      const cb = findEventCb('ttt_roomInfo');
+      await act(async () => {
+        cb(playingRoomInfo);
+      });
+
+      const playerLeftCb = findEventCb('ttt_playerLeft');
+      await act(async () => {
+        playerLeftCb();
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Player Left',
+          text: 'The opponent has left the party.',
+          icon: 'warning',
+        })
+      );
     });
   });
 });

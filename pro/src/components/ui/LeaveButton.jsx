@@ -19,8 +19,13 @@ const LeaveButton = ({ onLeave, className = '' }) => {
   };
 
   return (
-    <button onClick={handleClick} className={`sketch-button text-red-600 hover:bg-red-50 ${className}`}>
-      <ArrowLeft className="inline" size={20} />
+    <button
+      onClick={handleClick}
+      aria-label="Leave game"
+      title="Leave game"
+      className={`sketch-button text-red-600 hover:bg-red-50 min-w-[44px] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink active:scale-95 ${className}`}
+    >
+      <ArrowLeft className="inline" size={20} aria-hidden="true" />
     </button>
   );
 };

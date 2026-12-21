@@ -3,7 +3,9 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import UTTTGame from './UTTTGame';
 import { GameProvider } from '../context/GameContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -17,11 +19,22 @@ vi.mock('socket.io-client', () => ({ default: () => mockSocket }));
 vi.mock('use-sound', () => ({ default: () => [vi.fn()] }));
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) } }));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
+}));
 
 const Wrapper = ({ children }) => (
-  <GameProvider>
-    <BrowserRouter>{children}</BrowserRouter>
-  </GameProvider>
+  <ThemeProvider>
+    <GameProvider>
+      <BrowserRouter>{children}</BrowserRouter>
+    </GameProvider>
+  </ThemeProvider>
 );
 
 const makeBoard = () =>
@@ -84,8 +97,8 @@ describe('UTTTGame', () => {
         cb(playingRoomInfo);
       });
 
-      expect(screen.getByText('Alice')).toBeTruthy();
-      expect(screen.getByText('Bob')).toBeTruthy();
+      expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     });
   });
 
@@ -235,10 +248,10 @@ describe('UTTTGame', () => {
         });
       });
 
-      expect(screen.getByText('Play Again')).toBeTruthy();
+      expect(screen.getByText('Rematch')).toBeTruthy();
     });
 
-    it('emits uttt_restartGame when Play Again is clicked', async () => {
+    it('emits uttt_restartGame when Rematch is clicked', async () => {
       render(<UTTTGame />, { wrapper: Wrapper });
 
       const cb = findEventCb('uttt_roomInfo');
@@ -256,12 +269,54 @@ describe('UTTTGame', () => {
         });
       });
 
-      const playAgainBtn = screen.getByText('Play Again');
+      const rematchBtn = screen.getByText('Rematch');
       await act(async () => {
-        fireEvent.click(playAgainBtn);
+        fireEvent.click(rematchBtn);
       });
 
       expect(mockSocket.emit).toHaveBeenCalledWith('uttt_restartGame', expect.any(String));
+    });
+  });
+
+  describe('Animation', () => {
+    it('does not use animate-spin in opponent turn state', async () => {
+      render(<UTTTGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('uttt_roomInfo');
+      await act(async () => {
+        cb({ ...playingRoomInfo, currentTurn: 'p2' });
+      });
+
+      await screen.findByText(/opponent/i);
+      const spinner = document.querySelector('.animate-spin');
+      expect(spinner).toBeNull();
+
+      const transformSpinner = document.querySelector('.animate-pulse-transform, .animate-move-pop');
+      expect(transformSpinner).toBeTruthy();
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when uttt_playerLeft is received', async () => {
+      render(<UTTTGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('uttt_roomInfo');
+      await act(async () => {
+        cb(playingRoomInfo);
+      });
+
+      const playerLeftCb = findEventCb('uttt_playerLeft');
+      await act(async () => {
+        playerLeftCb({ playerId: 'p2' });
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Player Left',
+          text: 'Your opponent has left the game.',
+          icon: 'warning',
+        })
+      );
     });
   });
 });

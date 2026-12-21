@@ -30,7 +30,7 @@ describe('RoomLobby', () => {
 
   it('shows "Ready to start!" when minPlayers met', () => {
     render(<RoomLobby roomId="X" players={players2} isHost={true} onLeave={vi.fn()} />);
-    expect(screen.getByText('✅ Ready to start!')).toBeTruthy();
+    expect(screen.getByText('Ready to start!')).toBeTruthy();
   });
 
   it('renders player names in checklist', () => {
@@ -41,13 +41,13 @@ describe('RoomLobby', () => {
 
   it('shows Start Game button for host when ready', () => {
     render(<RoomLobby roomId="X" players={players2} isHost={true} onStart={vi.fn()} onLeave={vi.fn()} />);
-    expect(screen.getByText('🚀 Start Game')).toBeTruthy();
+    expect(screen.getByText('Start Game')).toBeTruthy();
   });
 
   it('calls onStart when Start Game is clicked', () => {
     const onStart = vi.fn();
     render(<RoomLobby roomId="X" players={players2} isHost={true} onStart={onStart} onLeave={vi.fn()} />);
-    fireEvent.click(screen.getByText('🚀 Start Game'));
+    fireEvent.click(screen.getByText('Start Game'));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 

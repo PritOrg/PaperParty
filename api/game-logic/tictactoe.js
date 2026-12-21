@@ -7,17 +7,25 @@ class TicTacToeManager extends BaseManager {
   }
 
   handleConnection(socket) {
-    socket.on('ttt_createRoom', (playerName) => this.createRoom(socket, playerName));
-    socket.on('ttt_joinRoom', (data) => this.joinRoom(socket, data));
-    socket.on('ttt_makeMove', (data) => this.makeMove(socket, data));
-    socket.on('ttt_restartGame', (roomId) => this.restartGame(socket, roomId));
-    socket.on('ttt_leaveRoom', (roomId) => this.leaveRoom(socket, roomId));
-    socket.on('ttt_reconnect', (data) => this.reconnect(socket, data));
-    socket.on('ttt_requestRoomInfo', (roomId) => {
+    this.onSocketEvent(socket, 'ttt_createRoom', (data) => this.createRoom(socket, data));
+    this.onSocketEvent(socket, 'ttt_joinRoom', (data) => this.joinRoom(socket, data));
+    this.onSocketEvent(socket, 'ttt_makeMove', (data) => this.makeMove(socket, data));
+    this.onSocketEvent(socket, 'ttt_restartGame', (roomId) => this.restartGame(socket, roomId));
+    this.onSocketEvent(socket, 'ttt_leaveRoom', (roomId) => this.leaveRoom(socket, roomId));
+    this.onSocketEvent(socket, 'ttt_reconnect', (data) => this.reconnect(socket, data));
+    this.onSocketEvent(socket, 'ttt_requestRoomInfo', (roomId) => {
       const sanitized = this.sanitizeRoomId(roomId);
       if (sanitized) this.sendRoomInfo(sanitized);
     });
-    socket.on('disconnect', () => this.handleDisconnect(socket));
+    this.onSocketEvent(socket, 'server_shutdown', () => {
+      const rooms = this.socketRooms.get(socket.id);
+      if (rooms) {
+        for (const roomId of rooms) {
+          this.clearAllTimersForRoom(roomId);
+        }
+      }
+    });
+    this.onSocketEvent(socket, 'disconnect', () => this.handleDisconnect(socket));
   }
 
   checkWinner(board) {
@@ -40,24 +48,35 @@ class TicTacToeManager extends BaseManager {
     return null;
   }
 
-  createRoom(socket, playerName) {
+  createRoom(socket, data) {
+    const { playerName, avatarIcon, color } = typeof data === 'string' ? { playerName: data } : data;
     const roomId = this.generateRoomId();
     socket.join(roomId);
     const room = {
       id: roomId,
-      players: [{ id: socket.id, name: playerName, connected: true }],
+      creator: socket.id,
+      players: [
+        {
+          id: socket.id,
+          name: this.sanitizePlayerName(playerName),
+          avatarIcon,
+          color,
+          connected: true,
+        },
+      ],
+      settings: {},
       board: Array(9).fill(null),
       gameState: 'waiting',
       currentTurn: null,
-      emptyTimer: null,
-      forfeitTimer: null,
     };
     this.rooms.set(roomId, room);
     this._trackSocket(socket.id, roomId);
     this.sendRoomInfo(roomId);
   }
 
-  joinRoom(socket, { roomId, playerName }) {
+  joinRoom(socket, data) {
+    const { roomId, playerName, avatarIcon, color } =
+      typeof data === 'string' ? { roomId: data, playerName: 'Player' } : data;
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
     if (!room || room.players.length >= 2) {
@@ -70,12 +89,18 @@ class TicTacToeManager extends BaseManager {
     }
 
     socket.join(room.id);
-    room.players.push({ id: socket.id, name: playerName, connected: true });
+    room.players.push({
+      id: socket.id,
+      name: this.sanitizePlayerName(playerName),
+      avatarIcon,
+      color,
+      connected: true,
+    });
     this._trackSocket(socket.id, room.id);
     room.gameState = 'playing';
     room.currentTurn = room.players[0].id;
 
-    this.clearTimer(`empty_${roomId}`);
+    this.clearTimer(`empty_${roomIdSanitized}`);
     this.io.to(room.id).emit(`${this.gamePrefix}_gameStarted`);
     this.sendRoomInfo(room.id);
   }
@@ -85,13 +110,14 @@ class TicTacToeManager extends BaseManager {
     const room = this.rooms.get(sanitizedRoomId);
     if (!room || room.gameState !== 'playing' || room.currentTurn !== socket.id) return;
 
-    const playerIndex = room.players.findIndex((p) => p.id === socket.id);
-    const symbol = playerIndex === 0 ? 'X' : 'O';
-
-    if (position < 0 || position > 8) return;
+    if (!Number.isInteger(position) || position < 0 || position > 8) return;
     if (room.board[position] === null) {
+      const playerIndex = room.players.findIndex((p) => p.id === socket.id);
+      const symbol = playerIndex === 0 ? 'X' : 'O';
       room.board[position] = symbol;
-      this.io.to(sanitizedRoomId).emit(`${this.gamePrefix}_moveMade`, { position, symbol, board: room.board });
+      this.io
+        .to(sanitizedRoomId)
+        .emit(`${this.gamePrefix}_moveMade`, { position, symbol, board: room.board, lastMove: { position, symbol } });
 
       const result = this.checkWinner(room.board);
       if (result) {
@@ -105,7 +131,7 @@ class TicTacToeManager extends BaseManager {
         }
       } else {
         room.currentTurn = room.players.find((p) => p.id !== socket.id).id;
-        this.io.to(sanitizedRoomId).emit(`${this.gamePrefix}_nextTurn`, room.currentTurn);
+        this.io.to(sanitizedRoomId).emit(`${this.gamePrefix}_nextTurn`, { nextPlayerId: room.currentTurn });
       }
     }
   }
@@ -114,6 +140,8 @@ class TicTacToeManager extends BaseManager {
     const roomIdSanitized = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(roomIdSanitized);
     if (!room) return;
+    const creator = room.creator || room.players[0]?.id;
+    if (creator !== socket.id) return;
     room.board = Array(9).fill(null);
     room.gameState = 'playing';
     room.currentTurn = room.players[0].id;
@@ -158,22 +186,60 @@ class TicTacToeManager extends BaseManager {
   }
 
   reconnect(socket, { roomId, playerId }) {
-    const roomIdSanitized = this.sanitizeRoomId(roomId);
+    const validation = this.validateReconnectPayload({ roomId, playerId }, socket);
+    if (!validation) return false;
+
+    const roomIdSanitized = validation.roomId;
     const room = this.rooms.get(roomIdSanitized);
+
     if (!room) {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Room not found' });
-      return;
+      this.onSocketError(socket, new Error(`Room ${roomId} not found`), 'reconnect');
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'error',
+        title: 'Room Not Found',
+        text: 'The room you were trying to reconnect to no longer exists.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'room_not_found',
+        roomId: roomIdSanitized,
+      });
+      return false;
     }
 
-    const player = room.players.find((p) => p.id === playerId);
+    const player = room.players.find((p) => p.id === validation.playerId);
     if (!player) {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Player not found in room' });
-      return;
+      this.onSocketError(socket, new Error(`Player ${playerId} not found in room`), 'reconnect');
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'error',
+        title: 'Player Not Found',
+        text: 'Your player session was not found in the room.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'player_not_found',
+        roomId: roomIdSanitized,
+      });
+      return false;
+    }
+
+    if (room.gameState === 'ended') {
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'info',
+        title: 'Game Ended',
+        text: 'Cannot reconnect to an ended game.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'game_already_ended',
+        roomId: roomIdSanitized,
+      });
+      return false;
     }
 
     socket.join(room.id);
+    const oldId = player.id;
     player.id = socket.id;
     player.connected = true;
+    if (room.creator === oldId) room.creator = socket.id;
+    if (room.currentTurn === oldId) room.currentTurn = socket.id;
     this._trackSocket(socket.id, room.id);
 
     this.clearTimer(`empty_${roomIdSanitized}`);
@@ -228,7 +294,14 @@ class TicTacToeManager extends BaseManager {
 
   sendRoomInfo(roomId) {
     const room = this.rooms.get(roomId);
-    if (room) this.io.to(roomId).emit(`${this.gamePrefix}_roomInfo`, room);
+    if (!room) return;
+    const cleanRoom = {
+      ...room,
+      turnTimer: undefined,
+      forfeitTimer: undefined,
+      emptyTimer: undefined,
+    };
+    this.io.to(roomId).emit(`${this.gamePrefix}_roomInfo`, cleanRoom);
   }
 }
 

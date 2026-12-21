@@ -7,23 +7,31 @@ class DabManager extends BaseManager {
   }
 
   handleConnection(socket) {
-    socket.on(`${this.gamePrefix}_createRoom`, (data) => this.createRoom(socket, data));
-    socket.on(`${this.gamePrefix}_joinRoom`, (data) => this.joinRoom(socket, data));
-    socket.on(`${this.gamePrefix}_reconnect`, (data) => this.reconnect(socket, data));
-    socket.on(`${this.gamePrefix}_leaveRoom`, (roomId) => this.leaveRoom(socket, roomId));
-    socket.on(`${this.gamePrefix}_makeMove`, (data) => this.makeMove(socket, data));
-    socket.on(`${this.gamePrefix}_requestRedo`, (roomId) => this.requestRedo(socket, roomId));
-    socket.on(`${this.gamePrefix}_respondRedo`, (data) => this.respondRedo(socket, data));
-    socket.on(`${this.gamePrefix}_restartGame`, (roomId) => this.restartGame(socket, roomId));
-    socket.on(`${this.gamePrefix}_startGame`, (data) => this.startGame(socket, data));
-    socket.on(`${this.gamePrefix}_requestRoomInfo`, (roomId) => {
+    this.onSocketEvent(socket, `${this.gamePrefix}_createRoom`, (data) => this.createRoom(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_joinRoom`, (data) => this.joinRoom(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_reconnect`, (data) => this.reconnect(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_leaveRoom`, (roomId) => this.leaveRoom(socket, roomId));
+    this.onSocketEvent(socket, `${this.gamePrefix}_makeMove`, (data) => this.makeMove(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_requestRedo`, (roomId) => this.requestRedo(socket, roomId));
+    this.onSocketEvent(socket, `${this.gamePrefix}_respondRedo`, (data) => this.respondRedo(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_restartGame`, (roomId) => this.restartGame(socket, roomId));
+    this.onSocketEvent(socket, `${this.gamePrefix}_startGame`, (data) => this.startGame(socket, data));
+    this.onSocketEvent(socket, `${this.gamePrefix}_requestRoomInfo`, (roomId) => {
       const sanitized = this.sanitizeRoomId(roomId);
       if (sanitized) this.sendRoomInfo(sanitized);
     });
-    socket.on('disconnect', () => this.handleDisconnect(socket));
+    this.onSocketEvent(socket, 'server_shutdown', () => {
+      const rooms = this.socketRooms.get(socket.id);
+      if (rooms) {
+        for (const roomId of rooms) {
+          this.clearAllTimersForRoom(roomId);
+        }
+      }
+    });
+    this.onSocketEvent(socket, 'disconnect', () => this.handleDisconnect(socket));
   }
 
-  createRoom(socket, { mode, customRows, customCols, customPlayers, playerName }) {
+  createRoom(socket, { mode, customRows, customCols, customPlayers, playerName, avatarIcon, color }) {
     let rows, cols;
     switch (mode) {
       case 'classic':
@@ -54,11 +62,21 @@ class DabManager extends BaseManager {
     const room = {
       id: roomId,
       creator: socket.id,
-      players: [{ id: socket.id, name: playerName || 'Player 1', connected: true }],
+      players: [
+        {
+          id: socket.id,
+          name: playerName || 'Player 1',
+          avatarIcon,
+          color,
+          connected: true,
+        },
+      ],
       gameState: 'waiting',
       currentTurn: 0,
       rows,
       cols,
+      maxPlayers,
+      settings: {},
       horizontalLines: Array(rows + 1)
         .fill(null)
         .map(() => Array(cols).fill(null)),
@@ -71,12 +89,8 @@ class DabManager extends BaseManager {
       scores: Array(maxPlayers).fill(0),
       lastMove: null,
       lastMovePlayerIndex: null,
-      lastClaimedBox: null,
+      lastClaimedBoxes: [],
       redoRequest: null,
-      redoRequestTimer: null,
-      emptyTimer: null,
-      forfeitTimer: null,
-      maxPlayers,
       startedWithPlayers: maxPlayers,
     };
 
@@ -85,7 +99,7 @@ class DabManager extends BaseManager {
     this.sendRoomInfo(roomId);
   }
 
-  joinRoom(socket, { roomId, playerName }) {
+  joinRoom(socket, { roomId, playerName, avatarIcon, color }) {
     const sanitizedRoomId = this.sanitizeRoomId(roomId);
     if (!sanitizedRoomId) {
       socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Invalid room ID' });
@@ -106,7 +120,13 @@ class DabManager extends BaseManager {
     }
 
     socket.join(room.id);
-    room.players.push({ id: socket.id, name: playerName, connected: true });
+    room.players.push({
+      id: socket.id,
+      name: playerName,
+      avatarIcon,
+      color,
+      connected: true,
+    });
     this._trackSocket(socket.id, room.id);
 
     if (room.players.length >= room.maxPlayers) {
@@ -127,6 +147,24 @@ class DabManager extends BaseManager {
     if (playerIndex === -1) return;
 
     if (room.gameState === 'playing') {
+      // B3: Timer cleanup on player leave/disconnect
+      // Clear redo timer if the leaving player was involved in the redo request
+      if (room.redoRequest) {
+        const isRequester = room.redoRequest.requesterId === socket.id;
+        const isTarget = room.redoRequest.targetId === socket.id;
+        if (isRequester || isTarget) {
+          this.clearTimer(`redo_${sanitizedRoomId}`);
+          room.redoRequest = null;
+        }
+      }
+
+      // B5: Clear lastMove if relevant player disconnects
+      if (room.lastMovePlayerIndex !== null && playerIndex === room.lastMovePlayerIndex) {
+        room.lastMove = null;
+        room.lastMovePlayerIndex = null;
+        room.lastClaimedBoxes = [];
+      }
+
       room.players[playerIndex].connected = false;
 
       const activeCount = room.players.filter((p) => p.connected).length;
@@ -164,6 +202,7 @@ class DabManager extends BaseManager {
     if (!room) return;
     if (room.creator !== socket.id) return;
 
+    this.clearTimer(`redo_${sanitizedRoomId}`);
     room.gameState = 'waiting';
     room.currentTurn = 0;
     room.horizontalLines = Array(room.rows + 1)
@@ -178,9 +217,9 @@ class DabManager extends BaseManager {
     room.scores = Array(room.maxPlayers).fill(0);
     room.lastMove = null;
     room.lastMovePlayerIndex = null;
+    room.lastClaimedBoxes = [];
     room.redoRequest = null;
-    room.redoRequestTimer = null;
-    room.gameState = 'waiting';
+    room.startedWithPlayers = room.maxPlayers;
 
     this.io.to(room.id).emit(`${this.gamePrefix}_gameRestarted`);
     this.sendRoomInfo(room.id);
@@ -190,6 +229,7 @@ class DabManager extends BaseManager {
     const sanitizedRoomId = this.sanitizeRoomId(roomId);
     const room = this.rooms.get(sanitizedRoomId);
     if (!room || room.creator !== socket.id) return;
+    if (room.players.length < 2) return;
 
     room.gameState = 'playing';
     room.currentTurn = 0;
@@ -224,10 +264,7 @@ class DabManager extends BaseManager {
     const nextPlayerIndex = this.getNextTurn(room);
 
     // Clear any existing redo request timer
-    if (room.redoRequestTimer) {
-      clearTimeout(room.redoRequestTimer);
-      room.redoRequestTimer = null;
-    }
+    this.clearTimer(`redo_${roomIdSanitized}`);
 
     room.redoRequest = {
       requesterId: socket.id,
@@ -235,11 +272,21 @@ class DabManager extends BaseManager {
       requesterName: room.players[playerIndex].name,
       targetId: room.players[nextPlayerIndex].id,
       lastMove: room.lastMove ? { ...room.lastMove } : null,
-      claimedBox: room.lastClaimedBox || null,
+      claimedBoxes: [...room.lastClaimedBoxes],
     };
+
+    // Set redo request timer - auto-expire after 15 seconds
+    const timer = setTimeout(() => {
+      room.redoRequest = null;
+      this.io.to(roomIdSanitized).emit(`${this.gamePrefix}_redoCancelled`);
+      this.sendRoomInfo(roomIdSanitized);
+    }, 15000);
+
+    this.timers.set(`redo_${roomIdSanitized}`, timer);
 
     this.io.to(room.id).emit(`${this.gamePrefix}_redoRequested`, {
       requesterId: socket.id,
+      requesterName: room.players[playerIndex].name,
     });
   }
 
@@ -259,18 +306,22 @@ class DabManager extends BaseManager {
 
     const requester = room.players[room.redoRequest.requesterIndex];
     if (!requester || !requester.connected) {
+      this.clearTimer(`redo_${roomIdSanitized}`);
       room.redoRequest = null;
       this.io.to(room.id).emit(`${this.gamePrefix}_redoResponse`, {
         accepted: false,
         reason: 'Requester disconnected.',
       });
+      this.sendRoomInfo(room.id);
       return;
     }
 
     if (accept) {
       if (!room.redoRequest.lastMove) {
+        this.clearTimer(`redo_${roomIdSanitized}`);
         room.redoRequest = null;
         this.io.to(room.id).emit(`${this.gamePrefix}_redoResponse`, { accepted: false });
+        this.sendRoomInfo(room.id);
         return;
       }
 
@@ -281,15 +332,20 @@ class DabManager extends BaseManager {
         room.verticalLines[r][c] = null;
       }
 
-      const claimedBox = room.redoRequest.claimedBox;
-      if (claimedBox) {
-        room.boxes[claimedBox.r][claimedBox.c] = null;
-        room.scores[room.redoRequest.requesterIndex]--;
+      const claimedBoxes = room.redoRequest.claimedBoxes || [];
+      const ri = room.redoRequest.requesterIndex;
+      for (const cb of claimedBoxes) {
+        if (cb && cb.r >= 0 && cb.r < room.rows && cb.c >= 0 && cb.c < room.cols) {
+          room.boxes[cb.r][cb.c] = null;
+          if (ri >= 0 && ri < room.scores.length) {
+            room.scores[ri]--;
+          }
+        }
       }
 
       room.lastMove = null;
       room.lastMovePlayerIndex = null;
-      room.lastClaimedBox = null;
+      room.lastClaimedBoxes = [];
       // Turn goes to the requester (who made the original move being redone)
       room.currentTurn = room.redoRequest.requesterIndex;
 
@@ -308,28 +364,73 @@ class DabManager extends BaseManager {
       });
     }
 
+    this.clearTimer(`redo_${roomIdSanitized}`);
     room.redoRequest = null;
     this.sendRoomInfo(room.id);
   }
 
   reconnect(socket, { roomId, playerId }) {
-    const sanitizedRoomId = this.sanitizeRoomId(roomId);
+    const validation = this.validateReconnectPayload({ roomId, playerId }, socket);
+    if (!validation) return false;
+
+    const sanitizedRoomId = validation.roomId;
     const room = this.rooms.get(sanitizedRoomId);
+
     if (!room) {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Room not found' });
-      return;
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'error',
+        title: 'Room Not Found',
+        text: 'The room you were trying to reconnect to no longer exists.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'room_not_found',
+        roomId: sanitizedRoomId,
+      });
+      return false;
     }
 
-    const player = room.players.find((p) => p.id === playerId);
+    const player = room.players.find((p) => p.id === validation.playerId);
     if (!player) {
-      socket.emit(`${this.gamePrefix}_alert`, { icon: 'error', title: 'Error', text: 'Player not found in room' });
-      return;
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'error',
+        title: 'Player Not Found',
+        text: 'Your player session was not found in the room.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'player_not_found',
+        roomId: sanitizedRoomId,
+      });
+      return false;
+    }
+
+    if (room.gameState === 'ended') {
+      socket.emit(`${this.gamePrefix}_alert`, {
+        icon: 'info',
+        title: 'Game Ended',
+        text: 'Cannot reconnect to an ended game. You will be redirected to the lobby.',
+      });
+      socket.emit(`${this.gamePrefix}_reconnectFailed`, {
+        reason: 'game_already_ended',
+        roomId: sanitizedRoomId,
+      });
+      return false;
     }
 
     socket.join(room.id);
+    if (room.creator === validation.playerId) {
+      room.creator = socket.id;
+    }
     player.id = socket.id;
     player.connected = true;
     this._trackSocket(socket.id, room.id);
+
+    // B5: Clear lastMove if relevant player reconnects (for redo eligibility)
+    const playerIndex = room.players.findIndex((p) => p.id === socket.id);
+    if (room.lastMovePlayerIndex !== null && playerIndex !== room.lastMovePlayerIndex) {
+      room.lastMove = null;
+      room.lastMovePlayerIndex = null;
+      room.lastClaimedBoxes = [];
+    }
 
     this.clearTimer(`empty_${sanitizedRoomId}`);
 
@@ -338,6 +439,7 @@ class DabManager extends BaseManager {
       if (activeCount >= 2) {
         room.gameState = 'playing';
         this.clearTimer(`forfeit_${sanitizedRoomId}`);
+        this.io.to(room.id).emit(`${this.gamePrefix}_playerReconnected`, { playerId: socket.id });
         this.io.to(room.id).emit(`${this.gamePrefix}_alert`, {
           icon: 'success',
           title: 'Player Reconnected',
@@ -379,19 +481,14 @@ class DabManager extends BaseManager {
     room.lastMove = { lineType, r, c };
     room.lastMovePlayerIndex = playerIndex;
 
-    // Clear any pending redo request when a new move is made
     if (room.redoRequest) {
+      this.clearTimer(`redo_${roomIdSanitized}`);
       room.redoRequest = null;
-      room.redoRequestTimer = null;
     }
 
     const claimedBoxes = this.checkBoxes(room, r, c, lineType, playerIndex);
 
-    if (claimedBoxes.length > 0) {
-      room.lastClaimedBox = claimedBoxes[claimedBoxes.length - 1];
-    } else {
-      room.lastClaimedBox = null;
-    }
+    room.lastClaimedBoxes = claimedBoxes;
 
     if (claimedBoxes.length === 0) {
       room.currentTurn = this.getNextTurn(room);
@@ -409,7 +506,7 @@ class DabManager extends BaseManager {
         requesterId: room.players[playerIndex].id,
         requesterIndex: playerIndex,
         lastMove: { lineType, r, c },
-        claimedBox: claimedBoxes.length > 0 ? claimedBoxes[0] : null,
+        claimedBoxes: [...claimedBoxes],
       },
     });
 
@@ -505,6 +602,24 @@ class DabManager extends BaseManager {
       const playerIndex = room.players.findIndex((p) => p.id === socket.id);
       if (playerIndex === -1) continue;
 
+      // B3: Timer cleanup on player leave/disconnect
+      // Clear redo timer if the disconnecting player was involved in the redo request
+      if (room.redoRequest) {
+        const isRequester = room.redoRequest.requesterId === socket.id;
+        const isTarget = room.redoRequest.targetId === socket.id;
+        if (isRequester || isTarget) {
+          this.clearTimer(`redo_${roomId}`);
+          room.redoRequest = null;
+        }
+      }
+
+      // B5: Clear lastMove if relevant player disconnects
+      if (room.lastMovePlayerIndex !== null && playerIndex === room.lastMovePlayerIndex) {
+        room.lastMove = null;
+        room.lastMovePlayerIndex = null;
+        room.lastClaimedBoxes = [];
+      }
+
       room.players[playerIndex].connected = false;
 
       if (room.gameState === 'playing') {
@@ -532,9 +647,13 @@ class DabManager extends BaseManager {
   sendRoomInfo(roomId) {
     const room = this.rooms.get(roomId);
     if (!room) return;
-
-    const { ...sanitized } = room;
-    this.io.to(roomId).emit(`${this.gamePrefix}_roomInfo`, sanitized);
+    const cleanRoom = {
+      ...room,
+      turnTimer: undefined,
+      forfeitTimer: undefined,
+      emptyTimer: undefined,
+    };
+    this.io.to(roomId).emit(`${this.gamePrefix}_roomInfo`, cleanRoom);
   }
 }
 

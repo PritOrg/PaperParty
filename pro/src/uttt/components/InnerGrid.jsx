@@ -1,6 +1,6 @@
 import React from 'react';
 
-const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid, lastMoveSquare, onSquareClick }) => {
+const InnerGrid = ({ gridIndex, gridData, macroWinner, isActive, isLastMoveGrid, lastMoveSquare, onSquareClick }) => {
   const getContainerClasses = () => {
     let base = 'relative rounded-lg transition-all duration-300 shadow-sm';
 
@@ -28,16 +28,17 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
       <button
         key={squareIndex}
         onClick={() => onSquareClick(squareIndex)}
-        disabled={!isActive || value !== null || macroWinner === 'DEAD'}
+        disabled={!isActive || value !== null}
+        aria-label={`Grid ${(gridIndex ?? 0) + 1}, cell ${squareIndex + 1}${value ? ` (${value})` : ''}`}
         className={`
-          relative aspect-square flex items-center justify-center
+          relative w-full min-w-[44px] min-h-[44px] aspect-square flex items-center justify-center
           text-xs sm:text-base md:text-xl lg:text-2xl font-bold font-sketch transition-all duration-200
           ${
-            !isActive || value !== null || macroWinner === 'DEAD'
+            !isActive || value !== null
               ? 'cursor-not-allowed'
               : 'hover:bg-blue-100/40 cursor-pointer active:scale-95 hover:scale-105'
           }
-          ${isLastMove ? 'bg-yellow-200/70 ring-2 ring-yellow-400 animate-pulse' : ''}
+          ${isLastMove ? 'bg-amber-200/80 ring-2 ring-[#F59E0B] animate-move-pop' : ''}
           ${value === 'X' ? 'text-[#1a1a2e]' : value === 'O' ? 'text-[#c73e1d]' : 'text-transparent'}
         `}
         style={{
@@ -47,7 +48,6 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
         {value && (
           <span className="relative">
             {value}
-            {/* Hand-drawn effect - slight rotation */}
             <span className="absolute inset-0 opacity-20" style={{ transform: 'rotate(2deg)' }}>
               {value}
             </span>
@@ -85,7 +85,6 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
             >
               {macroWinner}
             </span>
-            {/* Sketch wobble effect */}
             <span
               className={`absolute inset-0 flex items-center justify-center text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-sketch opacity-10 ${
                 macroWinner === 'X' ? 'text-[#1a1a2e]' : 'text-[#c73e1d]'
@@ -104,7 +103,6 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
 
   const renderGridLines = () => (
     <>
-      {/* Horizontal lines with slight wobble */}
       <div
         className="absolute left-0 w-full h-px bg-gradient-to-r from-transparent via-gray-400/40 to-transparent"
         style={{
@@ -119,7 +117,6 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
           boxShadow: '0 0.5px 0 rgba(0,0,0,0.05)',
         }}
       />
-      {/* Vertical lines with slight wobble */}
       <div
         className="absolute top-0 h-full w-px bg-gradient-to-b from-transparent via-gray-400/40 to-transparent"
         style={{
@@ -147,7 +144,6 @@ const InnerGrid = ({ _gridIndex, gridData, macroWinner, isActive, isLastMoveGrid
       </div>
       {renderOverlay()}
 
-      {/* Paper texture overlay */}
       <div
         className="absolute inset-0 pointer-events-none opacity-5 mix-blend-multiply"
         style={{

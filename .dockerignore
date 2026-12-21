@@ -1,0 +1,13 @@
+.git
+.github
+.husky
+.kilo
+**/node_modules
+node_modules
+e2e
+load
+playwright-report
+test-results
+pro/dist
+*.log
+.DS_Store
