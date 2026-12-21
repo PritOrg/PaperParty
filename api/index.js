@@ -19,6 +19,7 @@ const HangmanManager = require('./game-logic/hangman');
 const BattleshipManager = require('./game-logic/battleship');
 
 const app = express();
+app.set('trust proxy', 1);
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
@@ -68,6 +69,14 @@ const io = socketIo(server, {
     origin: allowedOrigins,
     methods: ['GET', 'POST'],
   },
+  transports: ['websocket', 'polling'],
+  allowUpgrades: true,
+  perMessageDeflate: false,
+  httpCompression: false,
+  pingInterval: 25000,
+  pingTimeout: 20000,
+  maxHttpBufferSize: 1e5,
+  connectTimeout: 15000,
 });
 
 const PORT = process.env.PORT || 4000;
@@ -167,20 +176,22 @@ app.get('/stats', (req, res) => {
   });
 });
 
-app.post('/cleanup', (req, res) => {
+const allManagers = [
+  bingoManager,
+  tictactoeManager,
+  utttManager,
+  dabManager,
+  sosManager,
+  connect4Manager,
+  memoryManager,
+  gomokuManager,
+  hangmanManager,
+  battleshipManager,
+];
+
+function cleanupStaleRooms() {
   let cleaned = 0;
-  for (const manager of [
-    bingoManager,
-    tictactoeManager,
-    utttManager,
-    dabManager,
-    sosManager,
-    connect4Manager,
-    memoryManager,
-    gomokuManager,
-    hangmanManager,
-    battleshipManager,
-  ]) {
+  for (const manager of allManagers) {
     for (const [id, room] of manager.rooms) {
       const allGone = room.players.every((p) => !p.connected);
       if (allGone) {
@@ -190,6 +201,21 @@ app.post('/cleanup', (req, res) => {
       }
     }
   }
+  return cleaned;
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  const sweepTimer = setInterval(() => {
+    const cleaned = cleanupStaleRooms();
+    if (cleaned > 0) {
+      logger.info('CLEANUP', `Swept ${cleaned} stale room(s)`);
+    }
+  }, 5 * 60 * 1000);
+  sweepTimer.unref();
+}
+
+app.post('/cleanup', (req, res) => {
+  const cleaned = cleanupStaleRooms();
   res.json({ cleaned });
 });
 
@@ -198,6 +224,13 @@ const staticDir = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
   : null;
 
 if (staticDir) {
+  app.use(
+    '/assets',
+    express.static(path.join(staticDir, 'assets'), {
+      maxAge: '7d',
+      immutable: true,
+    }),
+  );
   app.use(express.static(staticDir, { maxAge: '1h' }));
   app.get('*', (req, res, next) => {
     if (
@@ -208,6 +241,7 @@ if (staticDir) {
     ) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(path.join(staticDir, 'index.html'));
   });
 }
