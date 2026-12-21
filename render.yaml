@@ -1,11 +1,9 @@
 services:
   - type: web
-    name: paperparty-api
-    runtime: node
+    name: paperparty
+    runtime: docker
     plan: free
-    rootDir: api
-    buildCommand: npm ci
-    startCommand: npm start
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -13,18 +11,4 @@ services:
       - key: PORT
         value: 4000
       - key: ALLOWED_ORIGINS
-        sync: false
-
-  - type: web
-    name: paperparty-web
-    runtime: static
-    rootDir: pro
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
         sync: false

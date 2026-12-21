@@ -13,7 +13,7 @@ const DabPreGame = ({
   setCustomCols,
   onStart,
   onJoin,
-  onJoinAsSpectator,
+  onJoinAsSpectator: _onJoinAsSpectator,
 }) => {
   const sizeMap = { classic: 9, extended: 14, marathon: 19 };
   const gameRows = mode === 'custom' ? customRows : sizeMap[mode] || 9;

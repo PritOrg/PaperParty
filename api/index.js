@@ -1,5 +1,7 @@
-const express = require('express');
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
+const express = require('express');
 const socketIo = require('socket.io');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -24,9 +26,13 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
       .filter(Boolean)
   : ['http://localhost:5173', 'http://localhost:4000'];
 
+if (process.env.RENDER_EXTERNAL_URL && !allowedOrigins.includes(process.env.RENDER_EXTERNAL_URL)) {
+  allowedOrigins.push(process.env.RENDER_EXTERNAL_URL);
+}
+
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -34,7 +40,7 @@ const corsOptions = {
   },
 };
 
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(corsOptions));
 app.use(express.json());
 
@@ -46,6 +52,7 @@ const limiter = rateLimit({
   max: rateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/health' || req.path === '/health/ready',
   message: { status: 429, error: 'Too many requests, please try again later.' },
 });
 app.use(limiter);
@@ -185,6 +192,25 @@ app.post('/cleanup', (req, res) => {
   }
   res.json({ cleaned });
 });
+
+const staticDir = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
+  ? path.join(__dirname, 'public')
+  : null;
+
+if (staticDir) {
+  app.use(express.static(staticDir, { maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (
+      req.path.startsWith('/socket.io') ||
+      req.path === '/health' ||
+      req.path === '/health/ready' ||
+      req.path === '/stats'
+    ) {
+      return next();
+    }
+    return res.sendFile(path.join(staticDir, 'index.html'));
+  });
+}
 
 app.use((err, req, res, next) => {
   logger.error('SERVER', `Unhandled HTTP error on ${req.method} ${req.originalUrl}`, {

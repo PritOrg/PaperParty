@@ -5,7 +5,7 @@ import UTTTGame from './UTTTGame';
 import { GameProvider } from '../context/GameContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
-import { showSwal, showError, showConfirm, showInput } from '../utils/swal';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',

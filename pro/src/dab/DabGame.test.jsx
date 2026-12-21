@@ -5,6 +5,7 @@ import DabGame from './DabGame';
 import { GameProvider } from '../context/GameContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { BrowserRouter } from 'react-router-dom';
+import { showSwal } from '../utils/swal';
 
 const mockSocket = {
   id: 'p1',
@@ -21,6 +22,15 @@ vi.mock('sweetalert2', () => ({ default: { fire: vi.fn().mockResolvedValue({ isC
 vi.mock('react-zoom-pan-pinch', () => ({
   TransformWrapper: ({ children }) => children({ zoomIn: vi.fn(), zoomOut: vi.fn(), resetTransform: vi.fn() }),
   TransformComponent: ({ children }) => <>{children}</>,
+}));
+vi.mock('../utils/swal', () => ({
+  showSwal: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWaiting: vi.fn(),
+  showInput: vi.fn(),
+  showConfirm: vi.fn(),
+  showRoomCreated: vi.fn(),
 }));
 
 const Wrapper = ({ children }) => (
@@ -233,6 +243,31 @@ describe('DabGame', () => {
       });
 
       expect(screen.getByText(/Game Paused/)).toBeTruthy();
+    });
+  });
+
+  describe('Utility Adoption', () => {
+    it('calls showSwal from swal.js when dab_gameStarted is received', async () => {
+      render(<DabGame />, { wrapper: Wrapper });
+
+      const cb = findEventCb('dab_roomInfo');
+      await act(async () => {
+        cb(makePlayingRoomInfo());
+      });
+
+      const gameStartedCb = findEventCb('dab_gameStarted');
+      await act(async () => {
+        gameStartedCb();
+      });
+
+      expect(showSwal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Game Started!',
+          text: 'Draw lines to claim boxes!',
+          timer: 1500,
+          showConfirmButton: false,
+        }),
+      );
     });
   });
 });
