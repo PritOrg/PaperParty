@@ -55,7 +55,7 @@ async function getRoomCode(page) {
 }
 
 async function clickJoinRoom(page, buttonText = 'Join Room') {
-  await page.locator(`button:has-text("${buttonText}")`).click();
+  await page.getByRole('button', { name: buttonText, exact: true }).click();
 }
 
 async function fillSwalInput(page, value) {
